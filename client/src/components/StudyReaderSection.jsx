@@ -138,13 +138,36 @@ export function StudyReaderSection() {
         </div>
 
         {/* Embedded PDF Reader */}
-        <div style={{ width: '100%', height: '72vh', minHeight: '460px', background: '#1e293b' }}>
-          <iframe
-            key={`${activeBook.id}-${pageNum}-${zoom}`}
-            src={getViewerUrl(activeBook.pdf_url)}
-            title={activeBook.title}
-            style={{ width: '100%', height: '100%', border: 'none' }}
-          />
+        <div style={{ width: '100%', height: '72vh', minHeight: '460px', background: '#1e293b', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          {activeBook.pdf_url?.includes('drive.google.com') ? (
+            <iframe
+              key={activeBook.id}
+              src={getViewerUrl(activeBook.pdf_url)}
+              title={activeBook.title}
+              style={{ width: '100%', height: '100%', border: 'none' }}
+            />
+          ) : (
+            <object
+              key={`${activeBook.id}-${pageNum}-${zoom}`}
+              data={getViewerUrl(activeBook.pdf_url)}
+              type="application/pdf"
+              style={{ width: '100%', height: '100%' }}
+            >
+              <div style={{ padding: '32px', textAlign: 'center', color: '#ffffff' }}>
+                <p style={{ marginBottom: '14px', fontSize: '0.95rem' }}>
+                  PDF preview is ready to open in your device&apos;s reader.
+                </p>
+                <a
+                  href={activeBook.pdf_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ background: '#10b981', color: '#ffffff', padding: '10px 20px', borderRadius: '10px', fontWeight: 800, textDecoration: 'none' }}
+                >
+                  Open PDF Book
+                </a>
+              </div>
+            </object>
+          )}
         </div>
 
         {/* Bottom Prev / Next Book Switcher */}
