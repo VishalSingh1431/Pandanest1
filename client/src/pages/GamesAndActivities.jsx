@@ -677,36 +677,22 @@ export function GamesAndActivities({ onGoToCatalog, onRequireLogin, onNavigate }
             borderRadius: '24px',
             padding: '34px 30px',
             color: '#ffffff',
-            boxShadow: '0 16px 36px -10px rgba(245, 158, 11, 0.35)',
-            marginBottom: '28px',
+            boxShadow: '0 10px 24px -8px rgba(245, 158, 11, 0.3)',
+            marginBottom: '14px',
+            padding: '14px 20px',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            gap: '24px',
+            gap: '14px',
             flexWrap: 'wrap'
           }}
         >
           <div>
-            <div
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                background: 'rgba(255,255,255,0.25)',
-                padding: '4px 12px',
-                borderRadius: '9999px',
-                fontSize: '0.8rem',
-                fontWeight: '700',
-                marginBottom: '10px'
-              }}
-            >
-              <Sparkles size={14} /> Official Panda Club &amp; Rewards
-            </div>
-            <h1 style={{ fontSize: '2.1rem', fontWeight: '900', color: '#ffffff', margin: '0 0 8px', lineHeight: 1.15 }}>
+            <h1 style={{ fontSize: '1.35rem', fontWeight: '900', color: '#ffffff', margin: '0 0 2px', lineHeight: 1.2 }}>
               Welcome to Panda Club! 🐼🎈
             </h1>
-            <p style={{ margin: 0, fontSize: '0.95rem', opacity: 0.95, maxWidth: '520px', lineHeight: 1.5 }}>
-              Play mini games, sketch in the Art Studio, solve riddles, and earn <strong>real Panda Coins</strong> for toy discounts!
+            <p style={{ margin: 0, fontSize: '0.84rem', opacity: 0.95, lineHeight: 1.35 }}>
+              Play mini games, sketch in the Art Studio &amp; earn <strong>Panda Coins</strong>!
             </p>
           </div>
 
@@ -738,26 +724,23 @@ export function GamesAndActivities({ onGoToCatalog, onRequireLogin, onNavigate }
             className="mobile-compact-banner"
             style={{
               background: 'linear-gradient(135deg, #ec4899 0%, #8b5cf6 50%, #3b82f6 100%)',
-              borderRadius: '22px',
-              padding: '22px 26px',
-              marginBottom: '24px',
+              borderRadius: '16px',
+              padding: '12px 18px',
+              marginBottom: '14px',
               color: '#ffffff',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              gap: '16px',
+              gap: '12px',
               flexWrap: 'wrap',
-              boxShadow: '0 14px 32px -8px rgba(139, 92, 246, 0.45)'
+              boxShadow: '0 10px 24px -8px rgba(139, 92, 246, 0.35)'
             }}
           >
             <div>
-              <div style={{ fontSize: '0.78rem', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.8px', opacity: 0.95, marginBottom: '4px' }}>
-                ✨ Creative Corner for Kids
-              </div>
-              <h2 style={{ fontSize: '1.55rem', fontWeight: '900', color: '#ffffff', margin: '0 0 4px' }}>
+              <h2 style={{ fontSize: '1.18rem', fontWeight: '900', color: '#ffffff', margin: '0 0 2px' }}>
                 🎨 Panda Magic Drawing Studio
               </h2>
-              <p style={{ margin: 0, fontSize: '0.92rem', opacity: 0.95 }}>
+              <p style={{ margin: 0, fontSize: '0.82rem', opacity: 0.95 }}>
                 Draw, paint with vibrant colors, and download your artwork for free!
               </p>
             </div>
