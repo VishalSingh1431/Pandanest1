@@ -733,6 +733,7 @@ export function GamesAndActivities({ onGoToCatalog, onRequireLogin, onNavigate }
         {/* Highlighted Drawing Studio Spotlight Banner */}
         {onNavigate && (
           <div
+            className="mobile-compact-banner"
             style={{
               background: 'linear-gradient(135deg, #ec4899 0%, #8b5cf6 50%, #3b82f6 100%)',
               borderRadius: '22px',
@@ -787,6 +788,7 @@ export function GamesAndActivities({ onGoToCatalog, onRequireLogin, onNavigate }
         {/* LOCKED BANNER FOR GUEST USERS */}
         {!isAuthenticated && (
           <div
+            className="mobile-compact-banner"
             style={{
               background: 'linear-gradient(135deg, #064e3b 0%, #047857 100%)',
               borderRadius: '20px',
