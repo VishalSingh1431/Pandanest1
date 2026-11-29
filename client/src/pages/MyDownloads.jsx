@@ -372,41 +372,45 @@ export function MyDownloads({ onGoToCatalog, onRequireLogin }) {
                     style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', objectFit: 'cover' }}
                     onError={(e) => { e.currentTarget.src = '/drawing-book/page-001.jpg'; }}
                   />
-                  <div
-                    style={{
-                      position: 'absolute',
-                      top: '8px',
-                      left: '8px',
-                      background: 'rgba(15, 23, 42, 0.75)',
-                      backdropFilter: 'blur(4px)',
-                      color: '#ffffff',
-                      fontSize: '0.68rem',
-                      fontWeight: 800,
-                      padding: '3px 8px',
-                      borderRadius: '6px'
-                    }}
-                  >
-                    {book.pages_count || '118 Pages'}
-                  </div>
+                  {/* Top-Left Discount Badge (exact match to ToyCard) */}
+                  {book.original_price && Number(book.original_price) > Number(book.price || 9) && (
+                    <span
+                      style={{
+                        position: 'absolute',
+                        top: '10px',
+                        left: '10px',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        background: 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)',
+                        color: '#ffffff',
+                        fontSize: '0.68rem',
+                        fontWeight: '800',
+                        padding: '3px 8px',
+                        borderRadius: '8px',
+                        boxShadow: '0 2px 8px rgba(220, 38, 38, 0.35)',
+                        zIndex: 2
+                      }}
+                    >
+                      {Math.round(((Number(book.original_price) - Number(book.price || 9)) / Number(book.original_price)) * 100)}% OFF
+                    </span>
+                  )}
 
-                  <div
-                    style={{
-                      position: 'absolute',
-                      bottom: '8px',
-                      right: '8px',
-                      background: 'rgba(255, 255, 255, 0.92)',
-                      color: '#0f172a',
-                      fontSize: '0.72rem',
-                      fontWeight: 800,
-                      padding: '4px 9px',
-                      borderRadius: '6px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '4px',
-                      boxShadow: '0 2px 6px rgba(0,0,0,0.15)'
-                    }}
-                  >
-                    <Eye size={12} color="#059669" /> Preview Pages
+                  {/* Bottom-Right Age Badge (exact match to ToyCard) */}
+                  <div style={{ position: 'absolute', bottom: '8px', right: '10px', zIndex: 2 }}>
+                    <span
+                      style={{
+                        background: 'rgba(15, 23, 42, 0.75)',
+                        backdropFilter: 'blur(6px)',
+                        color: '#ffffff',
+                        fontSize: '0.68rem',
+                        fontWeight: '700',
+                        padding: '3px 8px',
+                        borderRadius: '6px',
+                        letterSpacing: '0.2px'
+                      }}
+                    >
+                      {book.age_group || '3-8 yrs'}
+                    </span>
                   </div>
 
                   {alreadyPurchased && (
@@ -505,56 +509,69 @@ export function MyDownloads({ onGoToCatalog, onRequireLogin }) {
                       </span>
                     </div>
 
-                    {alreadyPurchased ? (
+                    <div className="toy-card-actions" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '7px' }}>
                       <button
                         type="button"
-                        disabled={downloadingBookKey === book.game_key}
-                        onClick={() => handleSecureDownload(book.game_key)}
+                        className="btn btn-secondary btn-sm btn-press toy-card-btn"
+                        onClick={() => openPreview(book)}
                         style={{
-                          width: '100%',
-                          background: '#059669',
-                          color: '#ffffff',
-                          border: 'none',
-                          padding: '8px 12px',
-                          borderRadius: '12px',
-                          fontWeight: 800,
-                          fontSize: '0.82rem',
-                          display: 'flex',
-                          alignItems: 'center',
+                          padding: '8px 6px',
+                          fontSize: '0.8rem',
+                          fontWeight: '700',
                           justifyContent: 'center',
-                          gap: '6px',
-                          cursor: 'pointer',
-                          whiteSpace: 'nowrap'
-                        }}
-                      >
-                        <Download size={14} /> Download PDF
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => handleBuyBook(book)}
-                        className="btn btn-primary btn-sm btn-press"
-                        style={{
-                          width: '100%',
-                          background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-                          color: '#ffffff',
-                          border: 'none',
-                          padding: '8px 12px',
                           borderRadius: '12px',
-                          fontWeight: 800,
-                          fontSize: '0.82rem',
-                          cursor: 'pointer',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          gap: '6px',
                           whiteSpace: 'nowrap',
-                          boxShadow: '0 4px 10px rgba(16, 185, 129, 0.3)'
+                          background: '#f8fafc',
+                          borderColor: '#e2e8f0',
+                          color: '#0f172a'
                         }}
                       >
-                        <Zap size={14} /> Buy Now
+                        <Eye size={14} />
+                        <span>Preview</span>
                       </button>
-                    )}
+
+                      {alreadyPurchased ? (
+                        <button
+                          type="button"
+                          disabled={downloadingBookKey === book.game_key}
+                          onClick={() => handleSecureDownload(book.game_key)}
+                          className="btn btn-primary btn-sm btn-press toy-card-btn"
+                          style={{
+                            padding: '8px 6px',
+                            fontSize: '0.8rem',
+                            fontWeight: '800',
+                            justifyContent: 'center',
+                            borderRadius: '12px',
+                            whiteSpace: 'nowrap',
+                            background: '#059669',
+                            color: '#ffffff'
+                          }}
+                        >
+                          <Download size={14} />
+                          <span>Download</span>
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => handleBuyBook(book)}
+                          className="btn btn-primary btn-sm btn-press toy-card-btn"
+                          style={{
+                            padding: '8px 6px',
+                            fontSize: '0.8rem',
+                            fontWeight: '800',
+                            justifyContent: 'center',
+                            borderRadius: '12px',
+                            whiteSpace: 'nowrap',
+                            background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+                            color: '#ffffff',
+                            boxShadow: '0 4px 10px rgba(16, 185, 129, 0.3)'
+                          }}
+                        >
+                          <Zap size={14} />
+                          <span>Buy Now</span>
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
               </div>
