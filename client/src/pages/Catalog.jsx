@@ -1150,7 +1150,7 @@ export function Catalog({ searchQuery, onOpenTruthOrDare, onOpenWelcome, onNavig
         )}
 
         {/* Digital Products (PDF Books / Activity Sheets) Showcase */}
-        <DigitalBooksCatalog onNavigate={onNavigate} />
+        {/* Dedicated Digital Books & Study Storefront is on /my-downloads */}
       </main>
 
       {/* Product Detail Page View (Matches Panda World PDP) */}
