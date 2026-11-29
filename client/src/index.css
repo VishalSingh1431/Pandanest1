@@ -783,6 +783,24 @@ html {
   }
 }
 
+@media (max-width: 640px) {
+  .panda-club-tabs {
+    gap: 6px !important;
+  }
+  .panda-club-tabs button {
+    padding: 9px 10px !important;
+    font-size: 0.78rem !important;
+    gap: 6px !important;
+    border-radius: 12px !important;
+    min-width: 0 !important;
+  }
+  .panda-club-tabs button svg {
+    width: 16px !important;
+    height: 16px !important;
+    flex-shrink: 0 !important;
+  }
+}
+
 @media (max-width: 480px) {
   .catalog-grid > div {
     height: 100% !important;

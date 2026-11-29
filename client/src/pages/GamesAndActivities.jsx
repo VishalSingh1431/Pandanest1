@@ -854,8 +854,8 @@ export function GamesAndActivities({ onGoToCatalog, onRequireLogin, onNavigate }
           </div>
         )}
 
-        {/* Section Tabs (Games vs Toy Cartoons) */}
-        <div style={{ display: 'flex', gap: '12px', marginBottom: '24px' }}>
+        {/* Section Tabs (Games vs Toy Cartoons vs Study) */}
+        <div className="panda-club-tabs" style={{ display: 'flex', gap: '12px', marginBottom: '24px', flexWrap: 'wrap' }}>
           <button
             onClick={() => setActiveTab('games')}
             style={{
