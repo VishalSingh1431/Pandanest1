@@ -13,6 +13,7 @@ import videoRoutes from './routes/videos.js';
 import couponRoutes from './routes/coupons.js';
 import reviewRoutes from './routes/reviews.js';
 import gameBookRoutes from './routes/gameBooks.js';
+import studyBookRoutes from './routes/studyBooks.js';
 import certificateRoutes from './routes/certificates.js';
 import paymentRoutes from './routes/payments.js';
 import adminPortalAuthRoutes from './routes/adminPortalAuth.js';
@@ -114,6 +115,7 @@ app.use('/api/videos', videoRoutes);
 app.use('/api/coupons', couponRoutes);
 app.use('/api/reviews', reviewRoutes);
 app.use('/api/game-books', gameBookRoutes);
+app.use('/api/study-books', studyBookRoutes);
 app.use('/api/certificates', certificateRoutes);
 app.use('/api/payments', paymentRoutes);
 

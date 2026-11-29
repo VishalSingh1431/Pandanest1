@@ -4735,11 +4735,14 @@ export function AdminDashboard({ onLogout }) {
                     value={bookForm.category}
                     onChange={(e) => setBookForm({ ...bookForm, category: e.target.value })}
                   >
-                    <option value="Activity & Coloring">Activity & Coloring</option>
-                    <option value="Fun & Games">Fun & Games</option>
-                    <option value="Learning & Math">Learning & Math</option>
-                    <option value="Brain & Memory">Brain & Memory</option>
-                    <option value="Story & Comic Books">Story & Comic Books</option>
+                    <option value="Nursery / KG">Nursery / KG</option>
+                    <option value="Class 1">Class 1</option>
+                    <option value="Class 2">Class 2</option>
+                    <option value="Class 3">Class 3</option>
+                    <option value="Class 4">Class 4</option>
+                    <option value="Class 5">Class 5</option>
+                    <option value="Class 6+">Class 6+</option>
+                    <option value="Activity & Coloring">Activity & Coloring (All Ages)</option>
                   </select>
                 </div>
 

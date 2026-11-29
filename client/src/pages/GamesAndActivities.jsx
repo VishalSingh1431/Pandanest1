@@ -3,6 +3,7 @@ import confetti from 'canvas-confetti';
 import {
   Gamepad2,
   Tv,
+  BookOpen,
   Award,
   Sparkles,
   CheckCircle2,
@@ -23,6 +24,7 @@ import {
   ArrowRight
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { StudyReaderSection } from '../components/StudyReaderSection';
 import { useCart } from '../context/CartContext';
 
 // YouTube Videos curated for kids & toys
@@ -901,7 +903,34 @@ export function GamesAndActivities({ onGoToCatalog, onRequireLogin, onNavigate }
             <Tv size={20} color={activeTab === 'videos' ? '#10b981' : '#64748b'} />
             <span>Toy Cartoons &amp; Reviews</span>
           </button>
+
+          <button
+            onClick={() => setActiveTab('study')}
+            style={{
+              flex: 1,
+              padding: '14px 20px',
+              borderRadius: '16px',
+              border: 'none',
+              background: activeTab === 'study' ? '#ffffff' : '#e2e8f0',
+              color: activeTab === 'study' ? '#0f172a' : '#64748b',
+              fontWeight: '800',
+              fontSize: '1rem',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '10px',
+              boxShadow: activeTab === 'study' ? '0 4px 12px rgba(0,0,0,0.06)' : 'none',
+              transition: 'all 0.2s ease'
+            }}
+          >
+            <BookOpen size={20} color={activeTab === 'study' ? '#059669' : '#64748b'} />
+            <span>Study</span>
+          </button>
         </div>
+
+        {/* --- 3. STUDY READER HUB --- */}
+        {activeTab === 'study' && <StudyReaderSection />}
 
         {/* --- 1. GAMES HUB --- */}
         {activeTab === 'games' && (
