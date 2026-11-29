@@ -784,57 +784,6 @@ export function GamesAndActivities({ onGoToCatalog, onRequireLogin, onNavigate }
           </div>
         )}
 
-        {/* Intro Video Relocated from Catalog Hero (Admin-managed via /api/videos/intro) */}
-        {introVideo.enabled && introVideo.youtube_id && (
-          <div
-            style={{
-              background: '#ffffff',
-              borderRadius: '20px',
-              padding: '20px',
-              marginBottom: '28px',
-              border: '1.5px solid #e2e8f0',
-              boxShadow: '0 8px 24px rgba(0,0,0,0.06)'
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px', flexWrap: 'wrap', gap: '8px' }}>
-              <div>
-                <span className="badge badge-green" style={{ fontSize: '0.75rem', fontWeight: '800' }}>
-                  🎬 CLUB SHOWCASE
-                </span>
-                <h3 style={{ fontSize: '1.25rem', fontWeight: '800', color: '#0f172a', margin: '4px 0 0' }}>
-                  {introVideo.title || 'Panda Nest Adventures & Storytime'}
-                </h3>
-              </div>
-            </div>
-            <div
-              style={{
-                position: 'relative',
-                paddingBottom: '45%',
-                height: 0,
-                overflow: 'hidden',
-                borderRadius: '14px',
-                background: '#000000'
-              }}
-            >
-              <iframe
-                style={{
-                  position: 'absolute',
-                  top: 0,
-                  left: 0,
-                  width: '100%',
-                  height: '100%',
-                  border: 'none',
-                  borderRadius: '14px'
-                }}
-                src={`https://www.youtube.com/embed/${introVideo.youtube_id}?autoplay=0&rel=0`}
-                title={introVideo.title || 'Panda Nest Intro Video'}
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen
-              />
-            </div>
-          </div>
-        )}
-
         {/* LOCKED BANNER FOR GUEST USERS */}
         {!isAuthenticated && (
           <div
