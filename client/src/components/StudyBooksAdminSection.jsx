@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { BookOpen, Plus, Trash2, Upload, FileText } from 'lucide-react';
+import { BookOpen, Plus, Trash2, FileText } from 'lucide-react';
 import { parseResponse } from '../utils/api';
 
 export function StudyBooksAdminSection() {
@@ -10,7 +10,6 @@ export function StudyBooksAdminSection() {
   const [category, setCategory] = useState('Nursery / KG');
   const [pdfUrl, setPdfUrl] = useState('');
   const [coverUrl, setCoverUrl] = useState('');
-  const [uploadingPdf, setUploadingPdf] = useState(false);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
@@ -36,36 +35,12 @@ export function StudyBooksAdminSection() {
     loadStudyData();
   }, []);
 
-  const handlePdfUpload = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setErr('');
-    setUploadingPdf(true);
-    try {
-      const formData = new FormData();
-      formData.append('pdf', file);
-      const res = await fetch('/api/study-books/upload-pdf', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-        body: formData
-      });
-      const data = await parseResponse(res, 'Failed to upload PDF.');
-      setPdfUrl(data.url);
-      setMsg(`✓ Uploaded ${file.name}`);
-    } catch (error) {
-      setErr(error.message);
-    } finally {
-      setUploadingPdf(false);
-      e.target.value = '';
-    }
-  };
-
   const handleAddBook = async (e) => {
     e.preventDefault();
     setErr('');
     setMsg('');
     if (!title.trim() || !pdfUrl.trim()) {
-      setErr('Book Title and PDF URL are required.');
+      setErr('Book Title and Google Drive PDF Link are required.');
       return;
     }
     setSaving(true);
@@ -144,12 +119,10 @@ export function StudyBooksAdminSection() {
 
   return (
     <div style={{ marginTop: '32px', background: '#ffffff', borderRadius: '16px', border: '1px solid #e2e8f0', padding: '20px' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px', flexWrap: 'wrap', gap: '10px' }}>
-        <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <BookOpen size={20} color="#059669" />
-          <span>Panda Club — Study Books &amp; Class Categories</span>
-        </h3>
-      </div>
+      <h3 style={{ margin: '0 0 16px', fontSize: '1.15rem', fontWeight: 800, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <BookOpen size={20} color="#059669" />
+        <span>Panda Club — Study Books &amp; Class Categories</span>
+      </h3>
 
       {err && <div style={{ background: '#fee2e2', color: '#991b1b', padding: '10px 14px', borderRadius: '10px', marginBottom: '12px', fontSize: '0.85rem' }}>{err}</div>}
       {msg && <div style={{ background: '#ecfdf5', color: '#065f46', padding: '10px 14px', borderRadius: '10px', marginBottom: '12px', fontSize: '0.85rem', fontWeight: 700 }}>{msg}</div>}
@@ -182,7 +155,7 @@ export function StudyBooksAdminSection() {
 
       {/* Add Study Book Form */}
       <form onSubmit={handleAddBook} style={{ background: '#f0fdf4', padding: '14px', borderRadius: '12px', border: '1px solid #a7f3d0', marginBottom: '18px' }}>
-        <div style={{ fontSize: '0.88rem', fontWeight: 800, color: '#065f46', marginBottom: '10px' }}>+ Add New Study Book (PDF)</div>
+        <div style={{ fontSize: '0.88rem', fontWeight: 800, color: '#065f46', marginBottom: '10px' }}>+ Add New Study Book (Google Drive Link)</div>
         <div className="admin-form-grid-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '10px' }}>
           <input
             type="text"
@@ -197,27 +170,15 @@ export function StudyBooksAdminSection() {
           </select>
         </div>
 
-        <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap', marginBottom: '10px' }}>
-          <input
-            type="text"
-            required
-            className="form-input"
-            style={{ flex: 1, minWidth: '220px' }}
-            placeholder="PDF URL (or click Upload PDF)"
-            value={pdfUrl}
-            onChange={(e) => setPdfUrl(e.target.value)}
-          />
-          <input id="studyPdfInput" type="file" accept=".pdf,application/pdf" style={{ display: 'none' }} onChange={handlePdfUpload} />
-          <button
-            type="button"
-            disabled={uploadingPdf}
-            onClick={() => document.getElementById('studyPdfInput').click()}
-            className="btn btn-secondary btn-sm"
-            style={{ whiteSpace: 'nowrap' }}
-          >
-            <Upload size={14} /> {uploadingPdf ? 'Uploading...' : 'Upload PDF'}
-          </button>
-        </div>
+        <input
+          type="text"
+          required
+          className="form-input"
+          style={{ marginBottom: '10px' }}
+          placeholder="Paste Google Drive PDF Link (Anyone with link can view) *"
+          value={pdfUrl}
+          onChange={(e) => setPdfUrl(e.target.value)}
+        />
 
         <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
           <input
