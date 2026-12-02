@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { PageFlip } from 'page-flip';
-import { BookOpen, ChevronLeft, ChevronRight, Maximize2, ArrowLeft, Sparkles } from 'lucide-react';
+import { BookOpen, ChevronLeft, ChevronRight, ZoomIn, ZoomOut, Maximize2, ArrowLeft, Sparkles } from 'lucide-react';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
@@ -16,6 +16,7 @@ export function StudyReaderSection() {
   const [numPages, setNumPages] = useState(0);
   const [pdfLoading, setPdfLoading] = useState(false);
   const [pdfError, setPdfError] = useState('');
+  const [zoom, setZoom] = useState(1);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [loading, setLoading] = useState(true);
 
@@ -243,6 +244,23 @@ export function StudyReaderSection() {
 
             <button
               type="button"
+              onClick={() => setZoom((z) => Math.max(0.6, +(z - 0.15).toFixed(2)))}
+              title="Zoom Out"
+              style={{ background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '6px 8px', cursor: 'pointer' }}
+            >
+              <ZoomOut size={14} />
+            </button>
+            <button
+              type="button"
+              onClick={() => setZoom((z) => Math.min(2.0, +(z + 0.15).toFixed(2)))}
+              title="Zoom In"
+              style={{ background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '6px 8px', cursor: 'pointer' }}
+            >
+              <ZoomIn size={14} />
+            </button>
+
+            <button
+              type="button"
               onClick={toggleFullscreen}
               title="Toggle Fullscreen"
               style={{ background: isFullscreen ? '#dc2626' : '#059669', color: '#ffffff', border: 'none', borderRadius: '8px', padding: '6px 10px', fontWeight: 700, fontSize: '0.78rem', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
@@ -256,14 +274,15 @@ export function StudyReaderSection() {
         <div
           style={{
             width: '100%',
-            minHeight: '420px',
+            flex: isFullscreen ? 1 : undefined,
+            minHeight: isFullscreen ? 0 : '420px',
             background: 'linear-gradient(180deg, #f3efe6 0%, #e7e0d2 100%)',
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
             justifyContent: 'center',
             padding: '18px 10px',
-            overflow: 'hidden'
+            overflow: 'auto'
           }}
         >
           {pdfLoading ? (
@@ -275,7 +294,16 @@ export function StudyReaderSection() {
               {pdfError}
             </div>
           ) : (
-            <div ref={bookElRef} style={{ margin: '0 auto', maxWidth: '100%' }}>
+            <div
+              ref={bookElRef}
+              style={{
+                margin: '0 auto',
+                maxWidth: '100%',
+                transform: `scale(${zoom})`,
+                transformOrigin: 'center center',
+                transition: 'transform 0.2s ease'
+              }}
+            >
               {pageImages.map((src, idx) => (
                 <div
                   key={idx}
