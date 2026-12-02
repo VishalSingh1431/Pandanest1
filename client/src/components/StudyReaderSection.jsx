@@ -119,13 +119,13 @@ export function StudyReaderSection() {
     }
 
     const pf = new PageFlip(bookElRef.current, {
-      width: 420,
-      height: 560,
+      width: 360,
+      height: 480,
       size: 'stretch',
-      minWidth: 260,
-      maxWidth: 520,
-      minHeight: 340,
-      maxHeight: 680,
+      minWidth: 240,
+      maxWidth: 420,
+      minHeight: 320,
+      maxHeight: 540,
       maxShadowOpacity: 0.45,
       showCover: true,
       mobileScrollSupport: false,
@@ -299,9 +299,9 @@ export function StudyReaderSection() {
               style={{
                 margin: '0 auto',
                 maxWidth: '100%',
-                transform: `${pageNum === 1 && typeof window !== 'undefined' && window.innerWidth > 768 ? 'translateX(-25%) ' : ''}scale(${zoom})`,
+                transform: `scale(${zoom})`,
                 transformOrigin: 'center center',
-                transition: 'transform 0.45s cubic-bezier(0.22, 1, 0.36, 1)'
+                transition: 'transform 0.25s ease'
               }}
             >
               {pageImages.map((src, idx) => (
