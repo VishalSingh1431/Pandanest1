@@ -20,7 +20,18 @@ export function StudyReaderSection() {
 
   const canvasRef = useRef(null);
   const containerRef = useRef(null);
+  const readerWrapperRef = useRef(null);
   const renderTaskRef = useRef(null);
+
+  const toggleFullscreen = () => {
+    const el = readerWrapperRef.current;
+    if (!el) return;
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {});
+    } else if (el.requestFullscreen) {
+      el.requestFullscreen().catch(() => {});
+    }
+  };
 
   useEffect(() => {
     fetch('/api/study-books')
@@ -174,7 +185,7 @@ export function StudyReaderSection() {
   // Interactive Page-by-Page Book Reader View
   if (activeBook) {
     return (
-      <div style={{ background: '#ffffff', borderRadius: '20px', border: '1.5px solid #e2e8f0', overflow: 'hidden', boxShadow: '0 10px 30px rgba(0,0,0,0.06)' }}>
+      <div ref={readerWrapperRef} style={{ background: '#ffffff', borderRadius: '20px', border: '1.5px solid #e2e8f0', overflow: 'hidden', boxShadow: '0 10px 30px rgba(0,0,0,0.06)' }}>
         {/* Top Reader Toolbar */}
         <div style={{ padding: '10px 14px', background: '#f8fafc', borderBottom: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
@@ -232,15 +243,14 @@ export function StudyReaderSection() {
               <ZoomIn size={14} />
             </button>
 
-            <a
-              href={activeBook.pdf_url}
-              target="_blank"
-              rel="noopener noreferrer"
-              title="Open Fullscreen"
-              style={{ background: '#059669', color: '#ffffff', borderRadius: '8px', padding: '6px 10px', fontWeight: 700, fontSize: '0.78rem', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+            <button
+              type="button"
+              onClick={toggleFullscreen}
+              title="Toggle Fullscreen"
+              style={{ background: '#059669', color: '#ffffff', border: 'none', borderRadius: '8px', padding: '6px 10px', fontWeight: 700, fontSize: '0.78rem', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
             >
               <Maximize2 size={14} /> Fullscreen
-            </a>
+            </button>
           </div>
         </div>
 
