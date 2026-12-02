@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
-import { BookOpen, ChevronLeft, ChevronRight, ZoomIn, ZoomOut, Maximize2, ArrowLeft, Sparkles } from 'lucide-react';
+import { PageFlip } from 'page-flip';
+import { BookOpen, ChevronLeft, ChevronRight, Maximize2, ArrowLeft, Sparkles } from 'lucide-react';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
@@ -10,19 +11,16 @@ export function StudyReaderSection() {
   const [categories, setCategories] = useState(['Nursery / KG', 'Class 1', 'Class 2', 'Class 3', 'Class 4', 'Class 5']);
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [activeBook, setActiveBook] = useState(null);
-  const [pdfDoc, setPdfDoc] = useState(null);
+  const [pageImages, setPageImages] = useState([]);
   const [pageNum, setPageNum] = useState(1);
   const [numPages, setNumPages] = useState(0);
-  const [zoom, setZoom] = useState(1);
   const [pdfLoading, setPdfLoading] = useState(false);
   const [pdfError, setPdfError] = useState('');
-  const [flipDir, setFlipDir] = useState('');
   const [loading, setLoading] = useState(true);
 
-  const canvasRef = useRef(null);
-  const containerRef = useRef(null);
+  const bookElRef = useRef(null);
+  const pageFlipRef = useRef(null);
   const readerWrapperRef = useRef(null);
-  const renderTaskRef = useRef(null);
 
   const toggleFullscreen = () => {
     const el = readerWrapperRef.current;
@@ -55,39 +53,55 @@ export function StudyReaderSection() {
     return url;
   };
 
-  // Load PDF document via pdfjs-dist when activeBook changes
+  // Load PDF & render pages to images for real PageFlip corner-peel book
   useEffect(() => {
     if (!activeBook || !activeBook.pdf_url) {
-      setPdfDoc(null);
+      setPageImages([]);
       setNumPages(0);
+      return;
+    }
+
+    const srcUrl = getPdfSourceUrl(activeBook.pdf_url);
+    if (!srcUrl) {
+      setPdfError('No PDF URL found for this book.');
       return;
     }
 
     let cancelled = false;
     setPdfLoading(true);
     setPdfError('');
-    setPdfDoc(null);
+    setPageImages([]);
     setNumPages(0);
-
-    const srcUrl = getPdfSourceUrl(activeBook.pdf_url);
-    if (!srcUrl) {
-      setPdfLoading(false);
-      setPdfError('No PDF URL found for this book.');
-      return;
-    }
+    setPageNum(1);
 
     const loadingTask = pdfjsLib.getDocument({ url: srcUrl });
     loadingTask.promise
-      .then((doc) => {
+      .then(async (doc) => {
         if (cancelled) return;
-        setPdfDoc(doc);
         setNumPages(doc.numPages);
-        setPageNum(1);
+        const imgs = [];
+        const renderLimit = Math.min(doc.numPages, 60);
+
+        for (let i = 1; i <= renderLimit; i++) {
+          if (cancelled) return;
+          const page = await doc.getPage(i);
+          const viewport = page.getViewport({ scale: 1.35 });
+          const canvas = document.createElement('canvas');
+          canvas.width = viewport.width;
+          canvas.height = viewport.height;
+          const ctx = canvas.getContext('2d');
+          await page.render({ canvasContext: ctx, viewport }).promise;
+          imgs.push(canvas.toDataURL('image/jpeg', 0.85));
+        }
+
+        if (!cancelled) {
+          setPageImages(imgs);
+        }
       })
       .catch((err) => {
         if (cancelled) return;
         console.error('PDF load error:', err);
-        setPdfError('Could not load this PDF directly. You can open it in a new tab using Fullscreen.');
+        setPdfError('Could not load this PDF book. Please try again.');
       })
       .finally(() => {
         if (!cancelled) setPdfLoading(false);
@@ -99,55 +113,41 @@ export function StudyReaderSection() {
     };
   }, [activeBook]);
 
-  // Render current page onto canvas
+  // Initialize PageFlip once pageImages are ready
   useEffect(() => {
-    if (!pdfDoc || !canvasRef.current) return;
+    if (!bookElRef.current || pageImages.length === 0) return;
 
-    let cancelled = false;
+    if (pageFlipRef.current) {
+      pageFlipRef.current.destroy();
+      pageFlipRef.current = null;
+    }
 
-    pdfDoc.getPage(pageNum).then((page) => {
-      if (cancelled || !canvasRef.current) return;
-
-      const canvas = canvasRef.current;
-      const context = canvas.getContext('2d');
-      const containerWidth = containerRef.current ? containerRef.current.clientWidth - 24 : 600;
-      const availableHeight = Math.max(360, window.innerHeight * 0.72);
-      const unscaledViewport = page.getViewport({ scale: 1 });
-      const fitWidthScale = containerWidth / unscaledViewport.width;
-      const fitHeightScale = availableHeight / unscaledViewport.height;
-      const baseScale = Math.min(1.5, fitWidthScale, fitHeightScale);
-      const viewport = page.getViewport({ scale: baseScale * zoom });
-
-      const outputScale = window.devicePixelRatio || 1;
-      canvas.width = Math.floor(viewport.width * outputScale);
-      canvas.height = Math.floor(viewport.height * outputScale);
-      canvas.style.width = `${Math.floor(viewport.width)}px`;
-      canvas.style.height = `${Math.floor(viewport.height)}px`;
-
-      const transform = outputScale !== 1 ? [outputScale, 0, 0, outputScale, 0, 0] : null;
-
-      if (renderTaskRef.current) {
-        renderTaskRef.current.cancel();
-      }
-
-      const renderTask = page.render({
-        canvasContext: context,
-        transform,
-        viewport
-      });
-      renderTaskRef.current = renderTask;
-
-      renderTask.promise.catch((err) => {
-        if (err?.name !== 'RenderingCancelledException') {
-          console.error('Page render error:', err);
-        }
-      });
+    const pf = new PageFlip(bookElRef.current, {
+      width: 420,
+      height: 560,
+      size: 'stretch',
+      minWidth: 260,
+      maxWidth: 520,
+      minHeight: 340,
+      maxHeight: 680,
+      maxShadowOpacity: 0.45,
+      showCover: true,
+      mobileScrollSupport: false,
+      flippingTime: 850,
+      usePortrait: true
     });
 
+    pf.loadFromHTML(bookElRef.current.querySelectorAll('.study-flip-page'));
+    pf.on('flip', (e) => {
+      setPageNum((e.data || 0) + 1);
+    });
+    pageFlipRef.current = pf;
+
     return () => {
-      cancelled = true;
+      pf.destroy();
+      pageFlipRef.current = null;
     };
-  }, [pdfDoc, pageNum, zoom]);
+  }, [pageImages]);
 
   const filteredBooks = selectedCategory === 'All'
     ? books
@@ -156,7 +156,6 @@ export function StudyReaderSection() {
   const openBook = (book) => {
     setActiveBook(book);
     setPageNum(1);
-    setZoom(1);
   };
 
   const handlePrevBook = () => {
@@ -173,11 +172,6 @@ export function StudyReaderSection() {
     openBook(filteredBooks[nextIdx]);
   };
 
-  const getDrivePreviewUrl = (rawUrl) => {
-    const driveMatch = rawUrl?.match(/drive\.google\.com\/file\/d\/([^/]+)/);
-    return driveMatch ? `https://drive.google.com/file/d/${driveMatch[1]}/preview` : rawUrl;
-  };
-
   if (loading) {
     return (
       <div style={{ padding: '40px', textAlign: 'center', color: '#64748b', fontWeight: 700 }}>
@@ -186,7 +180,7 @@ export function StudyReaderSection() {
     );
   }
 
-  // Interactive Page-by-Page Book Reader View
+  // Interactive Real Page-Flip Book Reader
   if (activeBook) {
     return (
       <div ref={readerWrapperRef} style={{ background: '#ffffff', borderRadius: '20px', border: '1.5px solid #e2e8f0', overflow: 'hidden', boxShadow: '0 10px 30px rgba(0,0,0,0.06)' }}>
@@ -208,14 +202,11 @@ export function StudyReaderSection() {
             </div>
           </div>
 
-          {/* Page, Zoom & Fullscreen Controls */}
+          {/* Page & Fullscreen Controls */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
             <button
               type="button"
-              onClick={() => {
-                setFlipDir('prev');
-                setPageNum((p) => Math.max(1, p - 1));
-              }}
+              onClick={() => pageFlipRef.current?.flipPrev()}
               disabled={pageNum <= 1}
               style={{ background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '6px 10px', fontWeight: 700, fontSize: '0.78rem', cursor: pageNum <= 1 ? 'not-allowed' : 'pointer', opacity: pageNum <= 1 ? 0.5 : 1, display: 'inline-flex', alignItems: 'center', gap: '3px' }}
             >
@@ -226,31 +217,11 @@ export function StudyReaderSection() {
             </span>
             <button
               type="button"
-              onClick={() => {
-                setFlipDir('next');
-                setPageNum((p) => (numPages ? Math.min(numPages, p + 1) : p + 1));
-              }}
+              onClick={() => pageFlipRef.current?.flipNext()}
               disabled={numPages > 0 && pageNum >= numPages}
               style={{ background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '6px 10px', fontWeight: 700, fontSize: '0.78rem', cursor: numPages > 0 && pageNum >= numPages ? 'not-allowed' : 'pointer', opacity: numPages > 0 && pageNum >= numPages ? 0.5 : 1, display: 'inline-flex', alignItems: 'center', gap: '3px' }}
             >
               Next <ChevronRight size={14} />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setZoom((z) => Math.max(0.6, +(z - 0.2).toFixed(1)))}
-              title="Zoom Out"
-              style={{ background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '6px 8px', cursor: 'pointer' }}
-            >
-              <ZoomOut size={14} />
-            </button>
-            <button
-              type="button"
-              onClick={() => setZoom((z) => Math.min(2.2, +(z + 0.2).toFixed(1)))}
-              title="Zoom In"
-              style={{ background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '6px 8px', cursor: 'pointer' }}
-            >
-              <ZoomIn size={14} />
             </button>
 
             <button
@@ -264,21 +235,18 @@ export function StudyReaderSection() {
           </div>
         </div>
 
-        {/* Real Book Desk & Page Canvas Area */}
+        {/* Real Book Desk & PageFlip Canvas */}
         <div
-          ref={containerRef}
           style={{
-            position: 'relative',
             width: '100%',
-            minHeight: '460px',
-            maxHeight: '78vh',
-            overflow: 'auto',
+            minHeight: '420px',
             background: 'linear-gradient(180deg, #f3efe6 0%, #e7e0d2 100%)',
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
-            justifyContent: pdfLoading || pdfError ? 'center' : 'flex-start',
-            padding: '18px 12px'
+            justifyContent: 'center',
+            padding: '18px 10px',
+            overflow: 'hidden'
           }}
         >
           {pdfLoading ? (
@@ -286,43 +254,34 @@ export function StudyReaderSection() {
               📖 Opening Book Pages...
             </div>
           ) : pdfError ? (
-            <div style={{ padding: '32px', textAlign: 'center', color: '#334155' }}>
-              <p style={{ marginBottom: '14px', fontSize: '0.92rem', fontWeight: 600 }}>{pdfError}</p>
-              <a
-                href={activeBook.pdf_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{ background: '#059669', color: '#ffffff', padding: '10px 20px', borderRadius: '10px', fontWeight: 800, textDecoration: 'none' }}
-              >
-                Open PDF Book
-              </a>
+            <div style={{ padding: '32px', textAlign: 'center', color: '#991b1b', fontWeight: 700 }}>
+              {pdfError}
             </div>
           ) : (
-            <div
-              key={pageNum}
-              className={flipDir === 'next' ? 'book-flip-next' : flipDir === 'prev' ? 'book-flip-prev' : ''}
-              style={{
-                position: 'relative',
-                display: 'inline-block',
-                borderRadius: '6px 12px 12px 6px',
-                boxShadow: 'inset 14px 0 24px -14px rgba(0,0,0,0.28), 0 14px 34px rgba(28, 25, 23, 0.22)',
-                background: '#ffffff',
-                border: '1px solid #d6d3cd',
-                overflow: 'hidden'
-              }}
-            >
-              <canvas
-                ref={canvasRef}
-                style={{
-                  display: 'block',
-                  maxWidth: '100%'
-                }}
-              />
+            <div ref={bookElRef} style={{ margin: '0 auto', maxWidth: '100%' }}>
+              {pageImages.map((src, idx) => (
+                <div
+                  key={idx}
+                  className="study-flip-page"
+                  style={{
+                    background: '#ffffff',
+                    boxShadow: '0 4px 16px rgba(0,0,0,0.12)',
+                    overflow: 'hidden'
+                  }}
+                >
+                  <img
+                    src={src}
+                    alt={`Page ${idx + 1}`}
+                    style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block', userSelect: 'none' }}
+                    draggable={false}
+                  />
+                </div>
+              ))}
             </div>
           )}
         </div>
 
-        {/* Bottom Prev / Next Page & Book Switcher */}
+        {/* Bottom Prev / Next Book Switcher */}
         <div style={{ padding: '10px 14px', background: '#f8fafc', borderTop: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
           {filteredBooks.length > 1 ? (
             <>
@@ -343,7 +302,7 @@ export function StudyReaderSection() {
             </>
           ) : (
             <span style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 600 }}>
-              Use Prev / Next above to flip pages
+              Swipe or drag page corners to flip pages
             </span>
           )}
         </div>
