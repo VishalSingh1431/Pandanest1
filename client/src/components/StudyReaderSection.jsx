@@ -298,31 +298,25 @@ export function StudyReaderSection() {
           )}
         </div>
 
-        {/* Bottom Prev / Next Book Switcher */}
-        <div style={{ padding: '10px 14px', background: '#f8fafc', borderTop: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-          {filteredBooks.length > 1 ? (
-            <>
-              <button
-                type="button"
-                onClick={handlePrevBook}
-                style={{ background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '10px', padding: '7px 12px', fontWeight: 700, fontSize: '0.8rem', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
-              >
-                <ChevronLeft size={15} /> Prev Book
-              </button>
-              <button
-                type="button"
-                onClick={handleNextBook}
-                style={{ background: '#059669', color: '#ffffff', border: 'none', borderRadius: '10px', padding: '7px 12px', fontWeight: 700, fontSize: '0.8rem', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
-              >
-                Next Book <ChevronRight size={15} />
-              </button>
-            </>
-          ) : (
-            <span style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 600 }}>
-              Swipe or drag page corners to flip pages
-            </span>
-          )}
-        </div>
+        {/* Bottom Prev / Next Book Switcher (only shown if multiple books exist) */}
+        {filteredBooks.length > 1 && (
+          <div style={{ padding: '10px 14px', background: '#f8fafc', borderTop: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+            <button
+              type="button"
+              onClick={handlePrevBook}
+              style={{ background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '10px', padding: '7px 12px', fontWeight: 700, fontSize: '0.8rem', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+            >
+              <ChevronLeft size={15} /> Prev Book
+            </button>
+            <button
+              type="button"
+              onClick={handleNextBook}
+              style={{ background: '#059669', color: '#ffffff', border: 'none', borderRadius: '10px', padding: '7px 12px', fontWeight: 700, fontSize: '0.8rem', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+            >
+              Next Book <ChevronRight size={15} />
+            </button>
+          </div>
+        )}
       </div>
     );
   }
