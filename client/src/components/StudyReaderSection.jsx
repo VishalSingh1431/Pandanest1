@@ -57,7 +57,14 @@ export function StudyReaderSection() {
     setPdfDoc(null);
     setNumPages(0);
 
-    const loadingTask = pdfjsLib.getDocument(getPdfSourceUrl(activeBook.pdf_url));
+    const srcUrl = getPdfSourceUrl(activeBook.pdf_url);
+    if (!srcUrl) {
+      setPdfLoading(false);
+      setPdfError('No PDF URL found for this book.');
+      return;
+    }
+
+    const loadingTask = pdfjsLib.getDocument({ url: srcUrl });
     loadingTask.promise
       .then((doc) => {
         if (cancelled) return;
