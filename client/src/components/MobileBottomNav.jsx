@@ -112,7 +112,7 @@ export function MobileBottomNav({ currentRoute, navigate }) {
           border: 'none'
         }}
       >
-        <div style={{ position: 'relative' }}>
+        <div key={cartCount} className={cartCount > 0 ? 'anim-cart-bounce' : ''} style={{ position: 'relative' }}>
           <ShoppingBag size={19} color="#0f172a" />
           {cartCount > 0 && (
             <span

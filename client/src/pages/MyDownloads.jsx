@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { PageFlip } from 'page-flip';
 import { Download, FileText, CheckCircle2, AlertCircle, ArrowLeft, ShieldCheck, Sparkles, ShoppingBag, Zap, BookOpen, Eye, X, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
@@ -14,6 +15,37 @@ export function MyDownloads({ onGoToCatalog, onRequireLogin }) {
   const [previewBook, setPreviewBook] = useState(null);
   const [activePreviewIdx, setActivePreviewIdx] = useState(0);
   const [downloadingBookKey, setDownloadingBookKey] = useState(null);
+  const previewFlipElRef = useRef(null);
+  const previewPageFlipRef = useRef(null);
+
+  useEffect(() => {
+    if (!previewBook || !previewFlipElRef.current || !previewBook.previewImages?.length) return;
+    if (previewPageFlipRef.current) {
+      previewPageFlipRef.current.destroy();
+      previewPageFlipRef.current = null;
+    }
+    const pf = new PageFlip(previewFlipElRef.current, {
+      width: 340,
+      height: 440,
+      size: 'stretch',
+      minWidth: 240,
+      maxWidth: 420,
+      minHeight: 300,
+      maxHeight: 520,
+      maxShadowOpacity: 0.4,
+      showCover: true,
+      mobileScrollSupport: false,
+      flippingTime: 750,
+      usePortrait: true
+    });
+    pf.loadFromHTML(previewFlipElRef.current.querySelectorAll('.preview-flip-page'));
+    pf.on('flip', (e) => setActivePreviewIdx(e.data || 0));
+    previewPageFlipRef.current = pf;
+    return () => {
+      pf.destroy();
+      previewPageFlipRef.current = null;
+    };
+  }, [previewBook]);
 
   // Fetch all available store digital books
   useEffect(() => {
@@ -641,23 +673,31 @@ export function MyDownloads({ onGoToCatalog, onRequireLogin }) {
               </button>
             </div>
 
-            {/* Preview Image Carousel View */}
-            <div style={{ position: 'relative', background: '#f8fafc', minHeight: '360px', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px' }}>
-              <img
-                src={previewBook.previewImages[activePreviewIdx]}
-                alt="Book Sample Page"
-                style={{ maxHeight: '440px', maxWidth: '100%', objectFit: 'contain', borderRadius: '12px', boxShadow: '0 8px 24px rgba(0,0,0,0.12)' }}
-              />
+            {/* Preview PageFlip Book View */}
+            <div style={{ position: 'relative', background: 'linear-gradient(180deg, #f3efe6 0%, #e7e0d2 100%)', minHeight: '360px', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px', overflow: 'hidden' }}>
+              <div ref={previewFlipElRef} style={{ margin: '0 auto', maxWidth: '100%' }}>
+                {previewBook.previewImages.map((img, i) => (
+                  <div key={i} className="preview-flip-page" style={{ background: '#ffffff', boxShadow: '0 4px 16px rgba(0,0,0,0.12)', overflow: 'hidden' }}>
+                    <img
+                      src={img}
+                      alt={`Sample Page ${i + 1}`}
+                      style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block', userSelect: 'none' }}
+                      draggable={false}
+                    />
+                  </div>
+                ))}
+              </div>
 
               {previewBook.previewImages.length > 1 && (
                 <>
                   <button
                     type="button"
-                    onClick={() => setActivePreviewIdx((prev) => (prev > 0 ? prev - 1 : previewBook.previewImages.length - 1))}
+                    onClick={() => previewPageFlipRef.current?.flipPrev()}
                     style={{
                       position: 'absolute',
                       left: '12px',
-                      background: 'rgba(255,255,255,0.85)',
+                      zIndex: 10,
+                      background: 'rgba(255,255,255,0.9)',
                       border: 'none',
                       borderRadius: '50%',
                       width: '40px',
@@ -674,11 +714,12 @@ export function MyDownloads({ onGoToCatalog, onRequireLogin }) {
 
                   <button
                     type="button"
-                    onClick={() => setActivePreviewIdx((prev) => (prev < previewBook.previewImages.length - 1 ? prev + 1 : 0))}
+                    onClick={() => previewPageFlipRef.current?.flipNext()}
                     style={{
                       position: 'absolute',
                       right: '12px',
-                      background: 'rgba(255,255,255,0.85)',
+                      zIndex: 10,
+                      background: 'rgba(255,255,255,0.9)',
                       border: 'none',
                       borderRadius: '50%',
                       width: '40px',

@@ -48,7 +48,7 @@ export function ToyCard({ toy, onSelectToy }) {
 
   return (
     <div
-      className="card-hover-lift"
+      className="card-hover-lift anim-fade-up"
       style={{
         background: '#ffffff',
         borderRadius: '22px',
