@@ -212,7 +212,10 @@ export function StudyReaderSection() {
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
             <button
               type="button"
-              onClick={() => setPageNum((p) => Math.max(1, p - 1))}
+              onClick={() => {
+                setFlipDir('prev');
+                setPageNum((p) => Math.max(1, p - 1));
+              }}
               disabled={pageNum <= 1}
               style={{ background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '6px 10px', fontWeight: 700, fontSize: '0.78rem', cursor: pageNum <= 1 ? 'not-allowed' : 'pointer', opacity: pageNum <= 1 ? 0.5 : 1, display: 'inline-flex', alignItems: 'center', gap: '3px' }}
             >
@@ -223,7 +226,10 @@ export function StudyReaderSection() {
             </span>
             <button
               type="button"
-              onClick={() => setPageNum((p) => (numPages ? Math.min(numPages, p + 1) : p + 1))}
+              onClick={() => {
+                setFlipDir('next');
+                setPageNum((p) => (numPages ? Math.min(numPages, p + 1) : p + 1));
+              }}
               disabled={numPages > 0 && pageNum >= numPages}
               style={{ background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '6px 10px', fontWeight: 700, fontSize: '0.78rem', cursor: numPages > 0 && pageNum >= numPages ? 'not-allowed' : 'pointer', opacity: numPages > 0 && pageNum >= numPages ? 0.5 : 1, display: 'inline-flex', alignItems: 'center', gap: '3px' }}
             >
