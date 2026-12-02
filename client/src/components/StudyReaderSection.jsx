@@ -110,8 +110,11 @@ export function StudyReaderSection() {
       const canvas = canvasRef.current;
       const context = canvas.getContext('2d');
       const containerWidth = containerRef.current ? containerRef.current.clientWidth - 24 : 600;
+      const availableHeight = Math.max(360, window.innerHeight * 0.72);
       const unscaledViewport = page.getViewport({ scale: 1 });
-      const baseScale = Math.min(1.6, Math.max(0.5, containerWidth / unscaledViewport.width));
+      const fitWidthScale = containerWidth / unscaledViewport.width;
+      const fitHeightScale = availableHeight / unscaledViewport.height;
+      const baseScale = Math.min(1.5, fitWidthScale, fitHeightScale);
       const viewport = page.getViewport({ scale: baseScale * zoom });
 
       const outputScale = window.devicePixelRatio || 1;
