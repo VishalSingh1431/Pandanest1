@@ -25,13 +25,13 @@ export function MyDownloads({ onGoToCatalog, onRequireLogin }) {
       previewPageFlipRef.current = null;
     }
     const pf = new PageFlip(previewFlipElRef.current, {
-      width: 340,
-      height: 440,
+      width: 280,
+      height: 360,
       size: 'stretch',
-      minWidth: 240,
-      maxWidth: 420,
-      minHeight: 300,
-      maxHeight: 520,
+      minWidth: 200,
+      maxWidth: 310,
+      minHeight: 260,
+      maxHeight: 400,
       maxShadowOpacity: 0.4,
       showCover: true,
       mobileScrollSupport: false,

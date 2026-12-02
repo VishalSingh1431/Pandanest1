@@ -766,6 +766,10 @@ html {
   100% { opacity: 1; transform: translateY(0) scale(1); }
 }
 
+.modal-overlay {
+  z-index: 10050 !important;
+}
+
 .modal-card,
 .anim-modal-slide-up {
   animation: modalSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1);
