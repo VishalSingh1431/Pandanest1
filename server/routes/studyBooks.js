@@ -33,6 +33,29 @@ const DEFAULT_STUDY_BOOKS = [
   }
 ];
 
+// GET /api/study-books/proxy?url=... - Stream Google Drive / external PDF bytes so pdfjs-dist renders it like a real book
+router.get('/proxy', async (req, res) => {
+  try {
+    const rawUrl = req.query.url;
+    if (!rawUrl) return res.status(400).json({ error: 'Missing url' });
+    let fetchUrl = rawUrl;
+    const driveMatch = rawUrl.match(/drive\.google\.com\/file\/d\/([^/]+)/);
+    if (driveMatch) {
+      fetchUrl = `https://drive.google.com/uc?export=download&id=${driveMatch[1]}`;
+    }
+    const upstream = await fetch(fetchUrl, { redirect: 'follow' });
+    if (!upstream.ok) {
+      return res.status(upstream.status).json({ error: 'Failed to fetch PDF' });
+    }
+    res.setHeader('Content-Type', 'application/pdf');
+    const arrayBuffer = await upstream.arrayBuffer();
+    return res.send(Buffer.from(arrayBuffer));
+  } catch (err) {
+    console.error('Study PDF proxy error:', err);
+    return res.status(500).json({ error: 'Failed to proxy PDF' });
+  }
+});
+
 // GET /api/study-books - Public list of study books & categories
 router.get('/', async (req, res) => {
   try {

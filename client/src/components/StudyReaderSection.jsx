@@ -35,11 +35,17 @@ export function StudyReaderSection() {
       .finally(() => setLoading(false));
   }, []);
 
-  const isDriveLink = (url) => Boolean(url && url.includes('drive.google.com'));
+  const getPdfSourceUrl = (url) => {
+    if (!url) return '';
+    if (url.startsWith('http://') || url.startsWith('https://')) {
+      return `/api/study-books/proxy?url=${encodeURIComponent(url)}`;
+    }
+    return url;
+  };
 
   // Load PDF document via pdfjs-dist when activeBook changes
   useEffect(() => {
-    if (!activeBook || !activeBook.pdf_url || isDriveLink(activeBook.pdf_url)) {
+    if (!activeBook || !activeBook.pdf_url) {
       setPdfDoc(null);
       setNumPages(0);
       return;
@@ -51,7 +57,7 @@ export function StudyReaderSection() {
     setPdfDoc(null);
     setNumPages(0);
 
-    const loadingTask = pdfjsLib.getDocument(activeBook.pdf_url);
+    const loadingTask = pdfjsLib.getDocument(getPdfSourceUrl(activeBook.pdf_url));
     loadingTask.promise
       .then((doc) => {
         if (cancelled) return;
@@ -182,46 +188,42 @@ export function StudyReaderSection() {
 
           {/* Page, Zoom & Fullscreen Controls */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-            {!isDriveLink(activeBook.pdf_url) && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => setPageNum((p) => Math.max(1, p - 1))}
-                  disabled={pageNum <= 1}
-                  style={{ background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '6px 10px', fontWeight: 700, fontSize: '0.78rem', cursor: pageNum <= 1 ? 'not-allowed' : 'pointer', opacity: pageNum <= 1 ? 0.5 : 1, display: 'inline-flex', alignItems: 'center', gap: '3px' }}
-                >
-                  <ChevronLeft size={14} /> Prev
-                </button>
-                <span style={{ fontSize: '0.78rem', fontWeight: 800, color: '#334155', padding: '0 4px', whiteSpace: 'nowrap' }}>
-                  {numPages ? `Page ${pageNum} / ${numPages}` : `Page ${pageNum}`}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setPageNum((p) => (numPages ? Math.min(numPages, p + 1) : p + 1))}
-                  disabled={numPages > 0 && pageNum >= numPages}
-                  style={{ background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '6px 10px', fontWeight: 700, fontSize: '0.78rem', cursor: numPages > 0 && pageNum >= numPages ? 'not-allowed' : 'pointer', opacity: numPages > 0 && pageNum >= numPages ? 0.5 : 1, display: 'inline-flex', alignItems: 'center', gap: '3px' }}
-                >
-                  Next <ChevronRight size={14} />
-                </button>
+            <button
+              type="button"
+              onClick={() => setPageNum((p) => Math.max(1, p - 1))}
+              disabled={pageNum <= 1}
+              style={{ background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '6px 10px', fontWeight: 700, fontSize: '0.78rem', cursor: pageNum <= 1 ? 'not-allowed' : 'pointer', opacity: pageNum <= 1 ? 0.5 : 1, display: 'inline-flex', alignItems: 'center', gap: '3px' }}
+            >
+              <ChevronLeft size={14} /> Prev
+            </button>
+            <span style={{ fontSize: '0.78rem', fontWeight: 800, color: '#334155', padding: '0 4px', whiteSpace: 'nowrap' }}>
+              {numPages ? `Page ${pageNum} / ${numPages}` : `Page ${pageNum}`}
+            </span>
+            <button
+              type="button"
+              onClick={() => setPageNum((p) => (numPages ? Math.min(numPages, p + 1) : p + 1))}
+              disabled={numPages > 0 && pageNum >= numPages}
+              style={{ background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '6px 10px', fontWeight: 700, fontSize: '0.78rem', cursor: numPages > 0 && pageNum >= numPages ? 'not-allowed' : 'pointer', opacity: numPages > 0 && pageNum >= numPages ? 0.5 : 1, display: 'inline-flex', alignItems: 'center', gap: '3px' }}
+            >
+              Next <ChevronRight size={14} />
+            </button>
 
-                <button
-                  type="button"
-                  onClick={() => setZoom((z) => Math.max(0.6, +(z - 0.2).toFixed(1)))}
-                  title="Zoom Out"
-                  style={{ background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '6px 8px', cursor: 'pointer' }}
-                >
-                  <ZoomOut size={14} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setZoom((z) => Math.min(2.2, +(z + 0.2).toFixed(1)))}
-                  title="Zoom In"
-                  style={{ background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '6px 8px', cursor: 'pointer' }}
-                >
-                  <ZoomIn size={14} />
-                </button>
-              </>
-            )}
+            <button
+              type="button"
+              onClick={() => setZoom((z) => Math.max(0.6, +(z - 0.2).toFixed(1)))}
+              title="Zoom Out"
+              style={{ background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '6px 8px', cursor: 'pointer' }}
+            >
+              <ZoomOut size={14} />
+            </button>
+            <button
+              type="button"
+              onClick={() => setZoom((z) => Math.min(2.2, +(z + 0.2).toFixed(1)))}
+              title="Zoom In"
+              style={{ background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '6px 8px', cursor: 'pointer' }}
+            >
+              <ZoomIn size={14} />
+            </button>
 
             <a
               href={activeBook.pdf_url}
@@ -235,32 +237,26 @@ export function StudyReaderSection() {
           </div>
         </div>
 
-        {/* Book Page Canvas Area */}
+        {/* Real Book Desk & Page Canvas Area */}
         <div
           ref={containerRef}
           style={{
+            position: 'relative',
             width: '100%',
             minHeight: '460px',
             maxHeight: '78vh',
             overflow: 'auto',
-            background: '#e2e8f0',
+            background: 'linear-gradient(180deg, #f3efe6 0%, #e7e0d2 100%)',
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
             justifyContent: pdfLoading || pdfError ? 'center' : 'flex-start',
-            padding: '12px'
+            padding: '18px 12px'
           }}
         >
-          {isDriveLink(activeBook.pdf_url) ? (
-            <iframe
-              key={activeBook.id}
-              src={getDrivePreviewUrl(activeBook.pdf_url)}
-              title={activeBook.title}
-              style={{ width: '100%', height: '70vh', border: 'none', borderRadius: '8px', background: '#ffffff' }}
-            />
-          ) : pdfLoading ? (
-            <div style={{ padding: '40px', textAlign: 'center', color: '#334155', fontWeight: 700 }}>
-              Loading Book Pages...
+          {pdfLoading ? (
+            <div style={{ padding: '40px', textAlign: 'center', color: '#57534e', fontWeight: 700 }}>
+              📖 Opening Book Pages...
             </div>
           ) : pdfError ? (
             <div style={{ padding: '32px', textAlign: 'center', color: '#334155' }}>
@@ -275,15 +271,25 @@ export function StudyReaderSection() {
               </a>
             </div>
           ) : (
-            <canvas
-              ref={canvasRef}
+            <div
               style={{
+                position: 'relative',
+                display: 'inline-block',
+                borderRadius: '6px 12px 12px 6px',
+                boxShadow: 'inset 14px 0 24px -14px rgba(0,0,0,0.28), 0 14px 34px rgba(28, 25, 23, 0.22)',
                 background: '#ffffff',
-                borderRadius: '8px',
-                boxShadow: '0 8px 24px rgba(15, 23, 42, 0.18)',
-                maxWidth: '100%'
+                border: '1px solid #d6d3cd',
+                overflow: 'hidden'
               }}
-            />
+            >
+              <canvas
+                ref={canvasRef}
+                style={{
+                  display: 'block',
+                  maxWidth: '100%'
+                }}
+              />
+            </div>
           )}
         </div>
 
