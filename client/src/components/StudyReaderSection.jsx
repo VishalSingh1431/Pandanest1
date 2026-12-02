@@ -275,13 +275,13 @@ export function StudyReaderSection() {
           style={{
             width: '100%',
             flex: isFullscreen ? 1 : undefined,
-            minHeight: isFullscreen ? 0 : '420px',
+            minHeight: isFullscreen ? 0 : '480px',
             background: 'linear-gradient(180deg, #f3efe6 0%, #e7e0d2 100%)',
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
             justifyContent: 'center',
-            padding: '18px 10px',
+            padding: '28px 16px',
             overflow: 'auto'
           }}
         >
@@ -299,9 +299,9 @@ export function StudyReaderSection() {
               style={{
                 margin: '0 auto',
                 maxWidth: '100%',
-                transform: `scale(${zoom})`,
+                transform: `${pageNum === 1 && typeof window !== 'undefined' && window.innerWidth > 768 ? 'translateX(-25%) ' : ''}scale(${zoom})`,
                 transformOrigin: 'center center',
-                transition: 'transform 0.2s ease'
+                transition: 'transform 0.45s cubic-bezier(0.22, 1, 0.36, 1)'
               }}
             >
               {pageImages.map((src, idx) => (
