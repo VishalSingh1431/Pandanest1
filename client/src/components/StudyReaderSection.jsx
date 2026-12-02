@@ -16,6 +16,7 @@ export function StudyReaderSection() {
   const [zoom, setZoom] = useState(1);
   const [pdfLoading, setPdfLoading] = useState(false);
   const [pdfError, setPdfError] = useState('');
+  const [flipDir, setFlipDir] = useState('');
   const [loading, setLoading] = useState(true);
 
   const canvasRef = useRef(null);
@@ -292,6 +293,8 @@ export function StudyReaderSection() {
             </div>
           ) : (
             <div
+              key={pageNum}
+              className={flipDir === 'next' ? 'book-flip-next' : flipDir === 'prev' ? 'book-flip-prev' : ''}
               style={{
                 position: 'relative',
                 display: 'inline-block',
