@@ -81,17 +81,21 @@ export function StudyReaderSection() {
         for (let i = 1; i <= renderLimit; i++) {
           if (cancelled) return;
           const page = await doc.getPage(i);
-          const viewport = page.getViewport({ scale: 1.35 });
+          const viewport = page.getViewport({ scale: 1.2 });
           const canvas = document.createElement('canvas');
           canvas.width = viewport.width;
           canvas.height = viewport.height;
           const ctx = canvas.getContext('2d');
           await page.render({ canvasContext: ctx, viewport }).promise;
-          imgs.push(canvas.toDataURL('image/jpeg', 0.85));
-        }
+          imgs.push(canvas.toDataURL('image/jpeg', 0.8));
 
-        if (!cancelled) {
-          setPageImages(imgs);
+          // Show book immediately after first 4 pages render!
+          if (i === 4 || i === renderLimit) {
+            if (!cancelled) {
+              setPageImages([...imgs]);
+              setPdfLoading(false);
+            }
+          }
         }
       })
       .catch((err) => {

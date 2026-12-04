@@ -1,5 +1,6 @@
 import express from 'express';
 import multer from 'multer';
+import { Readable } from 'stream';
 import { getDB, readLocalStore, writeLocalStore } from '../db.js';
 import { authenticateAdmin } from '../middleware/auth.js';
 import { uploadToCloudinary, uploadRawToCloudinary } from '../cloudinary.js';
@@ -48,6 +49,10 @@ router.get('/proxy', async (req, res) => {
       return res.status(upstream.status).json({ error: 'Failed to fetch PDF' });
     }
     res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    if (upstream.body) {
+      return Readable.fromWeb(upstream.body).pipe(res);
+    }
     const arrayBuffer = await upstream.arrayBuffer();
     return res.send(Buffer.from(arrayBuffer));
   } catch (err) {
