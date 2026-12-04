@@ -100,7 +100,7 @@ export function StudyReaderSection() {
         if (cancelled) return;
         setNumPages(doc.numPages);
         const imgs = [];
-        const renderLimit = Math.min(doc.numPages, 12);
+        const renderLimit = doc.numPages;
 
         for (let i = 1; i <= renderLimit; i++) {
           if (cancelled) return;
