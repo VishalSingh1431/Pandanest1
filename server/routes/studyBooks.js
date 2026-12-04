@@ -42,7 +42,7 @@ router.get('/proxy', async (req, res) => {
     let fetchUrl = rawUrl;
     const driveMatch = rawUrl.match(/drive\.google\.com\/file\/d\/([^/]+)/);
     if (driveMatch) {
-      fetchUrl = `https://drive.google.com/uc?export=download&id=${driveMatch[1]}`;
+      fetchUrl = `https://drive.usercontent.google.com/download?id=${driveMatch[1]}&export=download&confirm=t`;
     }
     const upstream = await fetch(fetchUrl, { redirect: 'follow' });
     if (!upstream.ok) {

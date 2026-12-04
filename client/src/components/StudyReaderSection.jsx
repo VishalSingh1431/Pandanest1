@@ -76,7 +76,7 @@ export function StudyReaderSection() {
         if (cancelled) return;
         setNumPages(doc.numPages);
         const imgs = [];
-        const renderLimit = Math.min(doc.numPages, 60);
+        const renderLimit = Math.min(doc.numPages, 12);
 
         for (let i = 1; i <= renderLimit; i++) {
           if (cancelled) return;
@@ -88,14 +88,10 @@ export function StudyReaderSection() {
           const ctx = canvas.getContext('2d');
           await page.render({ canvasContext: ctx, viewport }).promise;
           imgs.push(canvas.toDataURL('image/jpeg', 0.8));
+        }
 
-          // Show book immediately after first 4 pages render!
-          if (i === 4 || i === renderLimit) {
-            if (!cancelled) {
-              setPageImages([...imgs]);
-              setPdfLoading(false);
-            }
-          }
+        if (!cancelled) {
+          setPageImages(imgs);
         }
       })
       .catch((err) => {
