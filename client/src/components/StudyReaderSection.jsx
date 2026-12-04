@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { PageFlip } from 'page-flip';
-import { BookOpen, ChevronLeft, ChevronRight, ZoomIn, ZoomOut, Maximize2, ArrowLeft, Sparkles } from 'lucide-react';
+import { BookOpen, ChevronLeft, ChevronRight, ZoomIn, ZoomOut, Maximize2, ArrowLeft, Sparkles, Volume2, VolumeX } from 'lucide-react';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
@@ -15,7 +15,30 @@ export function StudyReaderSection() {
   const [pageNum, setPageNum] = useState(1);
   const [numPages, setNumPages] = useState(0);
   const [pdfLoading, setPdfLoading] = useState(false);
+  const [loadProgress, setLoadProgress] = useState(0);
+  const [soundEnabled, setSoundEnabled] = useState(true);
   const [pdfError, setPdfError] = useState('');
+
+  const playFlipSound = () => {
+    if (!soundEnabled) return;
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const bufferSize = ctx.sampleRate * 0.08;
+      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize) * 0.15;
+      }
+      const noise = ctx.createBufferSource();
+      noise.buffer = buffer;
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = 1800;
+      noise.connect(filter);
+      filter.connect(ctx.destination);
+      noise.start();
+    } catch {}
+  };
   const [zoom, setZoom] = useState(1);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -65,6 +88,7 @@ export function StudyReaderSection() {
 
     let cancelled = false;
     setPdfLoading(true);
+    setLoadProgress(5);
     setPdfError('');
     setPageImages([]);
     setNumPages(0);
@@ -88,6 +112,7 @@ export function StudyReaderSection() {
           const ctx = canvas.getContext('2d');
           await page.render({ canvasContext: ctx, viewport }).promise;
           imgs.push(canvas.toDataURL('image/jpeg', 0.8));
+          if (!cancelled) setLoadProgress(Math.round((i / renderLimit) * 100));
         }
 
         if (!cancelled) {
@@ -136,6 +161,7 @@ export function StudyReaderSection() {
     pf.loadFromHTML(bookElRef.current.querySelectorAll('.study-flip-page'));
     pf.on('flip', (e) => {
       setPageNum((e.data || 0) + 1);
+      playFlipSound();
     });
     pageFlipRef.current = pf;
 
@@ -261,6 +287,15 @@ export function StudyReaderSection() {
 
             <button
               type="button"
+              onClick={() => setSoundEnabled((s) => !s)}
+              title={soundEnabled ? 'Mute Page Flip Sound' : 'Enable Page Flip Sound'}
+              style={{ background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '6px 8px', cursor: 'pointer' }}
+            >
+              {soundEnabled ? <Volume2 size={14} color="#059669" /> : <VolumeX size={14} color="#94a3b8" />}
+            </button>
+
+            <button
+              type="button"
               onClick={toggleFullscreen}
               title="Toggle Fullscreen"
               style={{ background: isFullscreen ? '#dc2626' : '#059669', color: '#ffffff', border: 'none', borderRadius: '8px', padding: '6px 10px', fontWeight: 700, fontSize: '0.78rem', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
@@ -286,8 +321,11 @@ export function StudyReaderSection() {
           }}
         >
           {pdfLoading ? (
-            <div style={{ padding: '40px', textAlign: 'center', color: '#57534e', fontWeight: 700 }}>
-              📖 Opening Book Pages...
+            <div style={{ padding: '40px 20px', textAlign: 'center', color: '#57534e', fontWeight: 700, width: '100%', maxWidth: '320px' }}>
+              <div style={{ marginBottom: '10px' }}>📖 Opening Book Pages... {loadProgress}%</div>
+              <div style={{ width: '100%', height: '8px', background: '#d6d3cd', borderRadius: '9999px', overflow: 'hidden' }}>
+                <div style={{ width: `${loadProgress}%`, height: '100%', background: '#059669', transition: 'width 0.2s ease' }} />
+              </div>
             </div>
           ) : pdfError ? (
             <div style={{ padding: '32px', textAlign: 'center', color: '#991b1b', fontWeight: 700 }}>
@@ -325,6 +363,27 @@ export function StudyReaderSection() {
             </div>
           )}
         </div>
+
+        {/* Page Jump Slider */}
+        {pageImages.length > 1 && (
+          <div style={{ padding: '8px 16px', background: '#ffffff', borderTop: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748b', whiteSpace: 'nowrap' }}>Jump to Page:</span>
+            <input
+              type="range"
+              min={1}
+              max={pageImages.length}
+              value={pageNum}
+              onChange={(e) => {
+                const target = Number(e.target.value) - 1;
+                pageFlipRef.current?.flip(target);
+              }}
+              style={{ flex: 1, accentColor: '#059669', cursor: 'pointer' }}
+            />
+            <span style={{ fontSize: '0.75rem', fontWeight: 800, color: '#059669', minWidth: '38px', textAlign: 'right' }}>
+              {pageNum}/{pageImages.length}
+            </span>
+          </div>
+        )}
 
         {/* Bottom Prev / Next Book Switcher (only shown if multiple books exist) */}
         {filteredBooks.length > 1 && (
