@@ -37,7 +37,7 @@ export function StudyReaderSection() {
       noise.connect(filter);
       filter.connect(ctx.destination);
       noise.start();
-    } catch {}
+    } catch { }
   };
   const [zoom, setZoom] = useState(1);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -130,7 +130,7 @@ export function StudyReaderSection() {
 
     return () => {
       cancelled = true;
-      loadingTask.destroy().catch(() => {});
+      loadingTask.destroy().catch(() => { });
     };
   }, [activeBook]);
 
@@ -210,22 +210,22 @@ export function StudyReaderSection() {
         style={
           isFullscreen
             ? {
-                position: 'fixed',
-                inset: 0,
-                zIndex: 99999,
-                background: '#f3efe6',
-                display: 'flex',
-                flexDirection: 'column',
-                width: '100vw',
-                height: '100dvh'
-              }
+              position: 'fixed',
+              inset: 0,
+              zIndex: 99999,
+              background: '#f3efe6',
+              display: 'flex',
+              flexDirection: 'column',
+              width: '100vw',
+              height: '100dvh'
+            }
             : {
-                background: '#ffffff',
-                borderRadius: '20px',
-                border: '1.5px solid #e2e8f0',
-                overflow: 'hidden',
-                boxShadow: '0 10px 30px rgba(0,0,0,0.06)'
-              }
+              background: '#ffffff',
+              borderRadius: '20px',
+              border: '1.5px solid #e2e8f0',
+              overflow: 'hidden',
+              boxShadow: '0 10px 30px rgba(0,0,0,0.06)'
+            }
         }
       >
         {/* Top Reader Toolbar */}

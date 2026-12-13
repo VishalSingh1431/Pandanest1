@@ -10,7 +10,7 @@ export function MyDownloads({ onGoToCatalog, onRequireLogin }) {
   const [digitalItems, setDigitalItems] = useState([]);
   const [availableBooks, setAvailableBooks] = useState([]);
   const [loading, setLoading] = useState(true);
-  
+
   // Preview modal state
   const [previewBook, setPreviewBook] = useState(null);
   const [activePreviewIdx, setActivePreviewIdx] = useState(0);
@@ -127,7 +127,7 @@ export function MyDownloads({ onGoToCatalog, onRequireLogin }) {
       setDownloadingBookKey(gameKey);
       const url = new URL(`/api/game-books/secure-access/${gameKey}`, window.location.origin);
       if (orderNumber) url.searchParams.set('order_number', orderNumber);
-      
+
       const headers = {};
       if (token) headers['Authorization'] = `Bearer ${token}`;
 
