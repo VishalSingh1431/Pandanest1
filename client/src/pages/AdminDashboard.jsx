@@ -44,6 +44,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { parseResponse } from '../utils/api';
 import { StudyBooksAdminSection } from '../components/StudyBooksAdminSection';
+import { DrawingBooksAdminSection } from '../components/DrawingBooksAdminSection';
 
 // Client-side image compressor for faster uploads and saving server bandwidth
 const compressImage = (file, maxWidth = 1200, maxHeight = 1200, quality = 0.82) => {
@@ -3344,6 +3345,9 @@ export function AdminDashboard({ onLogout }) {
 
             {/* Study Books & Class Categories Manager */}
             <StudyBooksAdminSection />
+
+            {/* Drawing Studio Books & Categories Manager */}
+            <DrawingBooksAdminSection />
 
             {/* Drawing Book Extra Pages Manager */}
             <div style={{ background: 'white', borderRadius: '16px', padding: '24px', border: '1px solid #e2e8f0' }}>

@@ -49,7 +49,21 @@ export function DrawingPage({ onNavigate }) {
   const [pageGroup, setPageGroup] = useState(0); // 0..9 (12 thumbnails per group)
   const [showBookDrawer, setShowBookDrawer] = useState(true);
   const [customPages, setCustomPages] = useState([]);
+  const [drawingBooks, setDrawingBooks] = useState([]);
+  const [drawingCategories, setDrawingCategories] = useState([]);
+  const [selectedDrawingCat, setSelectedDrawingCat] = useState('All');
+  const [activeDrawingBook, setActiveDrawingBook] = useState(null);
   const [featuredToys, setFeaturedToys] = useState([]);
+
+  useEffect(() => {
+    fetch('/api/drawing-books')
+      .then((r) => (r.ok ? r.json() : { books: [], categories: [] }))
+      .then((data) => {
+        setDrawingBooks(Array.isArray(data.books) ? data.books : []);
+        setDrawingCategories(Array.isArray(data.categories) ? data.categories : []);
+      })
+      .catch(() => {});
+  }, []);
   const { addToCart, openBuyNow } = useCart();
 
   const saveHistorySnapshot = () => {
@@ -602,6 +616,62 @@ export function DrawingPage({ onNavigate }) {
               >
                 Next <ChevronRight size={15} />
               </button>
+            </div>
+          )}
+
+          {drawingBooks.length > 0 && (
+            <div style={{ marginBottom: '12px', paddingBottom: '10px', borderBottom: '1px dashed #e2e8f0' }}>
+              <div style={{ display: 'flex', gap: '6px', overflowX: 'auto', paddingBottom: '8px' }}>
+                {['All', ...drawingCategories].map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setSelectedDrawingCat(cat)}
+                    style={{
+                      padding: '4px 12px',
+                      borderRadius: '9999px',
+                      border: selectedDrawingCat === cat ? '1.5px solid #ec4899' : '1px solid #e2e8f0',
+                      background: selectedDrawingCat === cat ? '#fdf2f8' : '#ffffff',
+                      color: selectedDrawingCat === cat ? '#be185d' : '#475569',
+                      fontWeight: 700,
+                      fontSize: '0.76rem',
+                      whiteSpace: 'nowrap',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </div>
+              <div style={{ display: 'flex', gap: '8px', overflowX: 'auto', paddingBottom: '4px' }}>
+                {drawingBooks
+                  .filter((b) => selectedDrawingCat === 'All' || b.category === selectedDrawingCat)
+                  .map((b) => (
+                    <button
+                      key={b.id}
+                      type="button"
+                      onClick={() => {
+                        setActiveDrawingBook(b);
+                        if (b.pages && b.pages.length > 0) {
+                          setSelectedPage(b.pages[0]);
+                        }
+                      }}
+                      style={{
+                        padding: '6px 12px',
+                        borderRadius: '10px',
+                        border: activeDrawingBook?.id === b.id ? '2px solid #ec4899' : '1px solid #cbd5e1',
+                        background: activeDrawingBook?.id === b.id ? '#fdf2f8' : '#f8fafc',
+                        color: '#0f172a',
+                        fontWeight: 800,
+                        fontSize: '0.78rem',
+                        whiteSpace: 'nowrap',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      🎨 {b.title} ({(b.pages || []).length}p)
+                    </button>
+                  ))}
+              </div>
             </div>
           )}
 
