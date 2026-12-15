@@ -295,9 +295,9 @@ export default function VendorKhataPage() {
     const text = `*PANDANEST - VENDOR STATEMENT*\n` +
       `Vendor: *${v.name}*\n` +
       `Phone: ${v.phone || 'N/A'}\n` +
-      `Total Purchased (खरीदा): ₹${Number(v.totalPurchased || 0).toLocaleString('en-IN')}\n` +
+      `Total Purchased: ₹${Number(v.totalPurchased || 0).toLocaleString('en-IN')}\n` +
       `Total Payment Diya: ₹${Number(v.totalPaid || 0).toLocaleString('en-IN')}\n` +
-      `*Outstanding Due (कितना रहता है): ₹${Number(v.balancePending || 0).toLocaleString('en-IN')}*\n` +
+      `*Outstanding Due: ₹${Number(v.balancePending || 0).toLocaleString('en-IN')}*\n` +
       `Date: ${new Date().toLocaleDateString('en-IN')}\n` +
       `Portal: admin.pandanest.in`;
 
@@ -322,9 +322,9 @@ export default function VendorKhataPage() {
             Vendor Page (Khata Ledger & Outstanding Balance)
           </h2>
           <p className="text-xs text-slate-400 mt-1">
-            "hum vendor add kar sake" • Track <strong className="text-emerald-400">खरीदा (Purchases)</strong>,{' '}
+            Track <strong className="text-emerald-400">Purchases</strong>,{' '}
             <strong className="text-blue-400">Payment</strong>, and calculate{' '}
-            <strong className="text-amber-400">"कितना रहता है" (Outstanding Balance)</strong> for each vendor.
+            <strong className="text-amber-400">Outstanding Balance</strong> for each vendor.
           </p>
         </div>
 
@@ -429,9 +429,9 @@ export default function VendorKhataPage() {
                           setShowRecordModal(true);
                         }}
                         className="px-2 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 text-[10px] font-bold transition-colors"
-                        title="Add Purchase (खरीदा)"
+                        title="Add Purchase"
                       >
-                        + खरीदा
+                        + Purchase
                       </button>
                       <button
                         onClick={() => {
@@ -451,12 +451,12 @@ export default function VendorKhataPage() {
 
               {/* In/Out Khata Details */}
               <div className="p-4 space-y-4 flex-1">
-                {/* 2 Column Table: खरीदा vs Payment */}
+                {/* 2 Column Table: Purchase vs Payment */}
                 <div className="grid grid-cols-2 gap-3 text-xs">
                   {/* Purchases Column */}
                   <div className="bg-slate-950/70 p-3 rounded-xl border border-slate-800/80">
                     <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-400 pb-1 border-b border-slate-800 flex items-center justify-between">
-                      <span>खरीदा (Purchased)</span>
+                      <span>Purchased</span>
                       <ShoppingBag className="w-3.5 h-3.5" />
                     </div>
                     <div className="mt-2 space-y-1.5 max-h-40 overflow-y-auto pr-1">
@@ -549,10 +549,10 @@ export default function VendorKhataPage() {
                 </div>
               </div>
 
-              {/* Card Footer: कितना रहता हैं */}
+              {/* Card Footer: Outstanding */}
               <div className="p-4 bg-slate-900 border-t border-slate-800 flex items-center justify-between">
                 <div>
-                  <div className="text-[11px] text-slate-400 font-semibold uppercase">कितना रहता हैं (Outstanding):</div>
+                  <div className="text-[11px] text-slate-400 font-semibold uppercase">Outstanding:</div>
                   <div className="text-[10px] text-slate-500 font-mono">
                     ₹{vendor.totalPurchased || 0} - ₹{vendor.totalPaid || 0}
                   </div>
@@ -739,7 +739,7 @@ export default function VendorKhataPage() {
                 ) : (
                   <CreditCard className="w-4 h-4 text-blue-400" />
                 )}
-                {recordType === 'purchase' ? 'Log Purchase (खरीदा)' : 'Log Payment (Diya)'} • {activeVendor.name}
+                {recordType === 'purchase' ? 'Log Purchase' : 'Log Payment'} • {activeVendor.name}
               </h3>
               <button onClick={() => setShowRecordModal(false)} className="text-slate-400 hover:text-white">
                 <X className="w-4 h-4" />
@@ -755,7 +755,7 @@ export default function VendorKhataPage() {
                     recordType === 'purchase' ? 'bg-emerald-600 text-white shadow' : 'text-slate-400 hover:text-white'
                   }`}
                 >
-                  खरीदा (Purchase / Bill)
+                  Purchase / Bill
                 </button>
                 <button
                   type="button"
@@ -859,7 +859,7 @@ export default function VendorKhataPage() {
                     editRecordType === 'purchase' ? 'bg-emerald-600 text-white shadow' : 'text-slate-400 hover:text-white'
                   }`}
                 >
-                  खरीदा (Purchase)
+                  Purchase
                 </button>
                 <button
                   type="button"
@@ -999,7 +999,7 @@ export default function VendorKhataPage() {
               {/* Summary KPIs */}
               <div className="grid grid-cols-3 gap-3 text-center">
                 <div className="bg-emerald-50 border border-emerald-200 p-3 rounded-xl">
-                  <div className="text-[10px] font-bold uppercase text-emerald-800">Total Purchases (खरीदा)</div>
+                  <div className="text-[10px] font-bold uppercase text-emerald-800">Total Purchases</div>
                   <div className="text-lg font-black font-mono text-emerald-700 mt-1">
                     ₹{Number(statementVendor.totalPurchased || 0).toLocaleString('en-IN')}
                   </div>
@@ -1011,7 +1011,7 @@ export default function VendorKhataPage() {
                   </div>
                 </div>
                 <div className="bg-red-50 border border-red-200 p-3 rounded-xl">
-                  <div className="text-[10px] font-bold uppercase text-red-800">कितना रहता है (Outstanding)</div>
+                  <div className="text-[10px] font-bold uppercase text-red-800">Outstanding</div>
                   <div className="text-lg font-black font-mono text-red-700 mt-1">
                     ₹{Number(statementVendor.balancePending || 0).toLocaleString('en-IN')}
                   </div>
@@ -1043,7 +1043,7 @@ export default function VendorKhataPage() {
                                 : 'bg-blue-100 text-blue-800'
                             }`}
                           >
-                            {r.record_type === 'purchase' ? 'खरीदा' : 'Payment'}
+                            {r.record_type === 'purchase' ? 'Purchase' : 'Payment'}
                           </span>
                         </td>
                         <td className="p-2 border border-slate-200 text-slate-600">{r.bill_no || '-'}</td>

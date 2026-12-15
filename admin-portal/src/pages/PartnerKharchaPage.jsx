@@ -191,7 +191,7 @@ export default function PartnerKharchaPage() {
         <div>
           <h2 className="text-xl font-bold text-white flex items-center gap-2">
             <Coins className="w-5 h-5 text-amber-400" />
-            Partner Kharcha • गल्ला (Daily Petty Cash Counter)
+            Partner Kharcha • Daily Petty Cash Counter
           </h2>
           <p className="text-xs text-slate-400 mt-1">
             Tracking daily counter withdrawals and personal petty expenses for{' '}

@@ -17,9 +17,9 @@ import {
 
 const PAGE_MODULES = [
   { key: 'main_ledger', label: 'Main Page (Cashbook)', sub: 'Acube, Treo, Tritoy, Cash' },
-  { key: 'partner_kharcha', label: 'Partner Kharcha (गल्ला)', sub: 'Daily Counter Withdrawals' },
+  { key: 'partner_kharcha', label: 'Partner Kharcha', sub: 'Daily Counter Withdrawals' },
   { key: 'vendor_page', label: 'Vendor Page (Khata)', sub: 'Purchases, Payments, Due' },
-  { key: 'salary_rent', label: 'सबका Salary + Rent', sub: 'Staff Payroll & Property Rent' },
+  { key: 'salary_rent', label: 'Salary + Rent', sub: 'Staff Payroll & Property Rent' },
   { key: 'platform_profit', label: 'Platform Profit (P&L)', sub: 'E-commerce Channel P&L' },
   { key: 'investment', label: 'Investment Tracker', sub: 'Capital Contributions' },
   { key: 'audit_logs', label: 'Audit Log Explorer', sub: 'Activity Log Review' },

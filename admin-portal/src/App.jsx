@@ -19,9 +19,9 @@ function PortalShell() {
 
   const PAGE_TITLES = {
     main_ledger: 'Main Page (Cashbook & Daily Ledger)',
-    partner_kharcha: 'Partner Kharcha (गल्ला / Daily Withdrawals)',
+    partner_kharcha: 'Partner Kharcha (Daily Withdrawals)',
     vendor_page: 'Vendor Page (Khata Ledger & Due)',
-    salary_rent: 'सबका Salary + Rent (Month-Wise)',
+    salary_rent: 'Salary + Rent (Month-Wise)',
     platform_profit: 'Platform Profit (Connected P&L Engine)',
     investment: 'Investment Tracker (Partner Capital Fund)',
     user_access: 'User Access & Permissions Governance',

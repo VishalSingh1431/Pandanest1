@@ -27,7 +27,7 @@ export default function Sidebar({ activeTab, onSelectTab }) {
     },
     {
       id: 'partner_kharcha',
-      label: 'Partner Kharcha (गल्ला)',
+      label: 'Partner Kharcha',
       sub: 'Ashish, Aman, Anurag Counter',
       icon: Wallet,
       pageKey: 'partner_kharcha',
@@ -41,7 +41,7 @@ export default function Sidebar({ activeTab, onSelectTab }) {
     },
     {
       id: 'salary_rent',
-      label: 'सबका Salary + Rent',
+      label: 'Salary + Rent',
       sub: 'Staff Payroll & Property Rent',
       icon: Users,
       pageKey: 'salary_rent',

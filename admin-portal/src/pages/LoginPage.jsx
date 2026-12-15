@@ -255,7 +255,7 @@ export default function LoginPage() {
                     type="email"
                     value={googleEmail}
                     onChange={(e) => setGoogleEmail(e.target.value)}
-                    placeholder="ashishpsd91@gmail.com"
+                    placeholder="admin@pandanest.in"
                     className="w-full pl-10 pr-4 py-3 bg-slate-900 border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500"
                   />
                   <Mail className="w-4 h-4 text-slate-500 absolute left-3.5 top-3.5" />
@@ -323,7 +323,7 @@ export default function LoginPage() {
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="ashishpsd91@gmail.com"
+                      placeholder="admin@pandanest.in"
                       required
                       className="w-full pl-10 pr-4 py-3 bg-slate-900 border border-slate-700/80 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
                     />
@@ -406,7 +406,7 @@ export default function LoginPage() {
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="ashishpsd91@gmail.com"
+                    placeholder="admin@pandanest.in"
                     required
                     className="w-full pl-10 pr-4 py-3 bg-slate-900 border border-slate-700/80 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
                   />

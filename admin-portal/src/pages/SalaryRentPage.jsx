@@ -277,7 +277,7 @@ export default function SalaryRentPage() {
         <div>
           <h2 className="text-xl font-bold text-white flex items-center gap-2">
             <Users className="w-5 h-5 text-teal-400" />
-            सबका Salary + Rent (Month-Wise Operational Expenses)
+            Salary + Rent (Month-Wise Operational Expenses)
           </h2>
           <p className="text-xs text-slate-400 mt-1">
             "hum larke add kar sake admin pannel se" • Month-wise staff payroll & facility rental ledger connected to{' '}

@@ -29,7 +29,7 @@ export default function PlatformProfitPage() {
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState(null);
 
-  // Add Platform Modal ("हम और platform add kar sake")
+  // Add Platform Modal
   const [showAddPlatformModal, setShowAddPlatformModal] = useState(false);
   const [newPlatformName, setNewPlatformName] = useState('');
   const [platformType, setPlatformType] = useState('Flipkart');
@@ -319,7 +319,7 @@ export default function PlatformProfitPage() {
                 className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs shadow-lg shadow-emerald-600/20 flex items-center gap-1.5 transition-all"
               >
                 <Plus className="w-4 h-4" />
-                Add Platform (हम और platform add kar sake)
+                Add Platform
               </button>
             </>
           )}
@@ -364,7 +364,7 @@ export default function PlatformProfitPage() {
           <div className="p-4 rounded-xl bg-slate-900/90 border border-red-500/40">
             <div className="flex items-center justify-between">
               <div className="text-[11px] font-bold uppercase text-red-400 tracking-wider">
-                2. खर्चा (Total Operating Kharcha)
+                2. Operating Expenses (Total Operating Kharcha)
               </div>
               {hasEdit && (
                 <button
@@ -409,7 +409,7 @@ export default function PlatformProfitPage() {
         <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-400 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <span className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
-            Salary & Rent dynamically linked from <strong className="text-slate-200">सबका Salary + Rent (Page 4)</strong> for month {monthYear}.
+            Salary & Rent dynamically linked from <strong className="text-slate-200">Salary + Rent (Page 4)</strong> for month {monthYear}.
           </span>
           <span className="font-mono text-slate-300 text-[11px]">
             Formula: Net Profit = Gross Profit - (Salary + Rent + Other Kharcha)
@@ -554,7 +554,7 @@ export default function PlatformProfitPage() {
             <div className="flex items-center justify-between pb-3 border-b border-slate-800">
               <h3 className="text-base font-bold text-white flex items-center gap-2">
                 <TrendingUp className="w-4 h-4 text-emerald-400" />
-                Add Platform (हम और platform add kar sake)
+                Add Platform
               </h3>
               <button onClick={() => setShowAddPlatformModal(false)} className="text-slate-400 hover:text-white">
                 <X className="w-4 h-4" />

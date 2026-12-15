@@ -52,6 +52,16 @@ function ensureLocalAdminStore() {
           is_active: true,
           password_hash: defaultPasswordHash,
           created_at: new Date().toISOString()
+        },
+        {
+          id: 3,
+          email: 'vishalsingh05072003@gmail.com',
+          name: 'Vishal Singh',
+          role: 'super_admin',
+          is_verified: true,
+          is_active: true,
+          password_hash: defaultPasswordHash,
+          created_at: new Date().toISOString()
         }
       ],
       permissions: ALL_PAGES.flatMap(page => [
@@ -66,6 +76,14 @@ function ensureLocalAdminStore() {
         {
           id: `acubebeauty@gmail.com_${page}`,
           user_email: 'acubebeauty@gmail.com',
+          page_key: page,
+          access_level: 'edit',
+          granted_by: 'system_seed',
+          updated_at: new Date().toISOString()
+        },
+        {
+          id: `vishalsingh05072003@gmail.com_${page}`,
+          user_email: 'vishalsingh05072003@gmail.com',
           page_key: page,
           access_level: 'edit',
           granted_by: 'system_seed',
