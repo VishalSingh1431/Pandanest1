@@ -34,6 +34,9 @@ export default function PartnerKharchaPage() {
   const [reason, setReason] = useState('');
   const [amount, setAmount] = useState('');
   const [newPartnerName, setNewPartnerName] = useState('');
+  const [viewScope, setViewScope] = useState('date'); // 'date' | 'overall'
+  const [filterPartner, setFilterPartner] = useState('');
+  const [entryType, setEntryType] = useState('expense'); // 'expense' | 'return'
   const [showAddPartnerInput, setShowAddPartnerInput] = useState(false);
 
   // Edit Modal State
@@ -45,12 +48,14 @@ export default function PartnerKharchaPage() {
 
   useEffect(() => {
     fetchExpenses();
-  }, [date]);
+  }, [date, viewScope, filterPartner]);
 
   const fetchExpenses = async () => {
     try {
       setLoading(true);
-      const res = await fetch(`/api/admin-portal/accounting/galla?date=${date}`, {
+      const params = new URLSearchParams({ date, scope: viewScope });
+      if (filterPartner) params.set('partner', filterPartner);
+      const res = await fetch(`/api/admin-portal/accounting/galla?${params.toString()}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await res.json();
@@ -59,7 +64,8 @@ export default function PartnerKharchaPage() {
 
         // Also dynamically add any partner names from records if not already in list
         const loggedPartners = (data.expenses || []).map((e) => e.partner_name);
-        const combined = Array.from(new Set([...DEFAULT_PARTNERS, ...loggedPartners]));
+        const serverPartners = data.partners || [];
+        const combined = Array.from(new Set([...DEFAULT_PARTNERS, ...serverPartners, ...loggedPartners]));
         setPartnerList(combined);
       }
     } catch (err) {
@@ -88,6 +94,7 @@ export default function PartnerKharchaPage() {
           entry_date: date,
           reason: reason.trim(),
           amount: Number(amount),
+          entry_type: entryType,
         }),
       });
 
@@ -200,21 +207,56 @@ export default function PartnerKharchaPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs text-slate-300">
-            <Calendar className="w-4 h-4 text-amber-400" />
-            <input
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              className="bg-transparent text-white text-xs focus:outline-none cursor-pointer"
-            />
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center rounded-xl bg-slate-900 border border-slate-800 p-0.5 text-xs">
+            <button
+              type="button"
+              onClick={() => setViewScope('date')}
+              className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${
+                viewScope === 'date' ? 'bg-amber-600 text-white' : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              Date-wise
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewScope('overall')}
+              className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${
+                viewScope === 'overall' ? 'bg-amber-600 text-white' : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              Overall
+            </button>
           </div>
+
+          <select
+            value={filterPartner}
+            onChange={(e) => setFilterPartner(e.target.value)}
+            className="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs text-white focus:outline-none"
+          >
+            <option value="">All Partners</option>
+            {partnerList.map((p) => (
+              <option key={p} value={p}>{p}</option>
+            ))}
+          </select>
+
+          {viewScope === 'date' && (
+            <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs text-slate-300">
+              <Calendar className="w-4 h-4 text-amber-400" />
+              <input
+                type="date"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                className="bg-transparent text-white text-xs focus:outline-none cursor-pointer"
+              />
+            </div>
+          )}
 
           {hasEdit && (
             <button
               onClick={() => {
                 setModalOpen(true);
+                setEntryType('expense');
                 setReason('');
                 setAmount('');
               }}
@@ -434,6 +476,34 @@ export default function PartnerKharchaPage() {
               </div>
 
               <div>
+                <label className="block text-xs font-semibold uppercase text-slate-300 mb-1">Entry Type</label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setEntryType('expense')}
+                    className={`py-2 rounded-xl text-xs font-semibold border transition-all ${
+                      entryType === 'expense'
+                        ? 'bg-amber-600/20 border-amber-500 text-amber-300'
+                        : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    Expense (Add)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEntryType('return')}
+                    className={`py-2 rounded-xl text-xs font-semibold border transition-all ${
+                      entryType === 'return'
+                        ? 'bg-emerald-600/20 border-emerald-500 text-emerald-300'
+                        : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    Money Return (Minus)
+                  </button>
+                </div>
+              </div>
+
+              <div>
                 <label className="block text-xs font-semibold uppercase text-slate-300 mb-1">Money / Amount (₹) *</label>
                 <input
                   type="number"
@@ -516,6 +586,34 @@ export default function PartnerKharchaPage() {
                   onChange={(e) => setEditReason(e.target.value)}
                   className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white focus:outline-none"
                 />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold uppercase text-slate-300 mb-1">Entry Type</label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setEntryType('expense')}
+                    className={`py-2 rounded-xl text-xs font-semibold border transition-all ${
+                      entryType === 'expense'
+                        ? 'bg-amber-600/20 border-amber-500 text-amber-300'
+                        : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    Expense (Add)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEntryType('return')}
+                    className={`py-2 rounded-xl text-xs font-semibold border transition-all ${
+                      entryType === 'return'
+                        ? 'bg-emerald-600/20 border-emerald-500 text-emerald-300'
+                        : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    Money Return (Minus)
+                  </button>
+                </div>
               </div>
 
               <div>

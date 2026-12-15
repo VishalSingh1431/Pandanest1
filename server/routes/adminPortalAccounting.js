@@ -59,7 +59,33 @@ router.get('/ledger-entries', requirePagePermission('main_ledger', 'view'), asyn
       }
       sql += ' ORDER BY id DESC';
       const result = await pool.query(sql, params);
-      return res.json({ entries: result.rows, date: targetDate, userAccessLevel: req.accessLevel });
+
+      let prevSql = `SELECT firm_code, flow_type, COALESCE(SUM(amount), 0) AS total FROM admin_portal_ledger_entries WHERE entry_date < $1`;
+      const prevParams = [targetDate];
+      if (firm_code) {
+        prevSql += ' AND firm_code = $2';
+        prevParams.push(firm_code);
+      }
+      prevSql += ' GROUP BY firm_code, flow_type';
+      const prevRes = await pool.query(prevSql, prevParams);
+      const byAccount = {};
+      let prevTotal = 0;
+      for (const row of prevRes.rows) {
+        const amt = Number(row.total) || 0;
+        const signed = row.flow_type === 'in' ? amt : -amt;
+        byAccount[row.firm_code] = (byAccount[row.firm_code] || 0) + signed;
+        prevTotal += signed;
+      }
+      const prevDateObj = new Date(targetDate + 'T00:00:00Z');
+      prevDateObj.setUTCDate(prevDateObj.getUTCDate() - 1);
+      const prevDateStr = prevDateObj.toISOString().split('T')[0];
+
+      return res.json({
+        entries: result.rows,
+        date: targetDate,
+        previousBalance: { date: prevDateStr, total: prevTotal, byAccount },
+        userAccessLevel: req.accessLevel,
+      });
     } else {
       const store = readAdminStore();
       let entries = (store.ledger_entries || []).filter((e) => {
@@ -67,7 +93,26 @@ router.get('/ledger-entries', requirePagePermission('main_ledger', 'view'), asyn
         const matchesFirm = firm_code ? e.firm_code === firm_code : true;
         return matchesDate && matchesFirm;
       });
-      return res.json({ entries, date: targetDate, userAccessLevel: req.accessLevel });
+      const byAccount = {};
+      let prevTotal = 0;
+      for (const e of store.ledger_entries || []) {
+        if (e.entry_date < targetDate && (!firm_code || e.firm_code === firm_code)) {
+          const amt = Number(e.amount) || 0;
+          const signed = e.flow_type === 'in' ? amt : -amt;
+          byAccount[e.firm_code] = (byAccount[e.firm_code] || 0) + signed;
+          prevTotal += signed;
+        }
+      }
+      const prevDateObj = new Date(targetDate + 'T00:00:00Z');
+      prevDateObj.setUTCDate(prevDateObj.getUTCDate() - 1);
+      const prevDateStr = prevDateObj.toISOString().split('T')[0];
+
+      return res.json({
+        entries,
+        date: targetDate,
+        previousBalance: { date: prevDateStr, total: prevTotal, byAccount },
+        userAccessLevel: req.accessLevel,
+      });
     }
   } catch (err) {
     console.error('Fetch ledger entries error:', err);
@@ -81,7 +126,7 @@ router.get('/ledger-entries', requirePagePermission('main_ledger', 'view'), asyn
  */
 router.post('/ledger-entries', requirePagePermission('main_ledger', 'edit'), async (req, res) => {
   try {
-    const { firm_code, flow_type, entry_date, category, party_name, reason, amount } = req.body;
+    const { firm_code, flow_type, entry_date, category, party_name, reason, amount, vendor_id, staff_id, property_id } = req.body;
     if (!firm_code || !flow_type || !amount) {
       return res.status(400).json({ error: 'Firm, flow type (in/out), and amount are required.' });
     }
@@ -99,6 +144,31 @@ router.post('/ledger-entries', requirePagePermission('main_ledger', 'edit'), asy
         [firm_code, flow_type, tDate, category || '', party_name || '', reason || '', parsedAmount, req.user.email]
       );
       newEntry = result.rows[0];
+
+      // Auto-Sync Outflow to Vendor / Salary / Rent
+      if (flow_type === 'out') {
+        const syncNote = `[LEDGER #${newEntry.id}] ${reason || category || ''}`.trim();
+        const monthYear = tDate.slice(0, 7);
+        if (category === 'Vendor Payout' && vendor_id) {
+          await pool.query(
+            `INSERT INTO admin_portal_vendor_records (vendor_id, record_type, entry_date, amount, payment_mode, notes, logged_by)
+             VALUES ($1, 'payment', $2, $3, $4, $5, $6)`,
+            [vendor_id, tDate, parsedAmount, firm_code, syncNote, req.user.email]
+          );
+        } else if (category === 'Salary' && staff_id) {
+          await pool.query(
+            `INSERT INTO admin_portal_salary_records (staff_id, month_year, amount_paid, payment_date, payment_mode, notes, logged_by)
+             VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+            [staff_id, monthYear, parsedAmount, tDate, firm_code, syncNote, req.user.email]
+          );
+        } else if (category === 'Rent' && property_id) {
+          await pool.query(
+            `INSERT INTO admin_portal_rent_records (property_id, month_year, amount_paid, payment_date, payment_mode, notes, logged_by)
+             VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+            [property_id, monthYear, parsedAmount, tDate, firm_code, syncNote, req.user.email]
+          );
+        }
+      }
     } else {
       const store = readAdminStore();
       const newId = (store.ledger_entries || []).length > 0 ? Math.max(...store.ledger_entries.map((e) => e.id || 0)) + 1 : 1;
@@ -116,6 +186,56 @@ router.post('/ledger-entries', requirePagePermission('main_ledger', 'edit'), asy
       };
       if (!store.ledger_entries) store.ledger_entries = [];
       store.ledger_entries.unshift(newEntry);
+
+      // Auto-Sync Outflow to Vendor / Salary / Rent
+      if (flow_type === 'out') {
+        const syncNote = `[LEDGER #${newEntry.id}] ${reason || category || ''}`.trim();
+        const monthYear = tDate.slice(0, 7);
+        if (category === 'Vendor Payout' && vendor_id) {
+          if (!store.vendor_records) store.vendor_records = [];
+          const vrId = store.vendor_records.length > 0 ? Math.max(...store.vendor_records.map((r) => r.id || 0)) + 1 : 1;
+          store.vendor_records.unshift({
+            id: vrId,
+            vendor_id: Number(vendor_id),
+            record_type: 'payment',
+            entry_date: tDate,
+            amount: parsedAmount,
+            payment_mode: firm_code,
+            notes: syncNote,
+            logged_by: req.user.email,
+            created_at: new Date().toISOString(),
+          });
+        } else if (category === 'Salary' && staff_id) {
+          if (!store.salary_records) store.salary_records = [];
+          const srId = store.salary_records.length > 0 ? Math.max(...store.salary_records.map((r) => r.id || 0)) + 1 : 1;
+          store.salary_records.unshift({
+            id: srId,
+            staff_id: Number(staff_id),
+            month_year: monthYear,
+            amount_paid: parsedAmount,
+            payment_date: tDate,
+            payment_mode: firm_code,
+            notes: syncNote,
+            logged_by: req.user.email,
+            created_at: new Date().toISOString(),
+          });
+        } else if (category === 'Rent' && property_id) {
+          if (!store.rent_records) store.rent_records = [];
+          const rrId = store.rent_records.length > 0 ? Math.max(...store.rent_records.map((r) => r.id || 0)) + 1 : 1;
+          store.rent_records.unshift({
+            id: rrId,
+            property_id: Number(property_id),
+            month_year: monthYear,
+            amount_paid: parsedAmount,
+            payment_date: tDate,
+            payment_mode: firm_code,
+            notes: syncNote,
+            logged_by: req.user.email,
+            created_at: new Date().toISOString(),
+          });
+        }
+      }
+
       writeAdminStore(store);
     }
 
@@ -185,7 +305,7 @@ router.delete('/ledger-entries/:id', requirePagePermission('main_ledger', 'edit'
 router.put('/ledger-entries/:id', requirePagePermission('main_ledger', 'edit'), async (req, res) => {
   try {
     const { id } = req.params;
-    const { firm_code, flow_type, entry_date, category, party_name, reason, amount } = req.body;
+    const { firm_code, flow_type, entry_date, category, party_name, reason, amount, vendor_id, staff_id, property_id } = req.body;
     const { isPostgres, pool } = getDB();
 
     let oldEntry = null;
@@ -360,20 +480,50 @@ router.post('/send-eod-reports', requirePagePermission('main_ledger', 'edit'), a
  */
 router.get('/galla', requirePagePermission('partner_kharcha', 'view'), async (req, res) => {
   try {
-    const { date } = req.query;
+    const { date, partner, scope } = req.query;
     const targetDate = date || new Date().toISOString().split('T')[0];
     const { isPostgres, pool } = getDB();
 
     if (isPostgres && pool) {
-      const resDb = await pool.query(
-        'SELECT * FROM admin_portal_galla_expenses WHERE entry_date = $1 ORDER BY id DESC',
-        [targetDate]
-      );
-      return res.json({ expenses: resDb.rows, date: targetDate, userAccessLevel: req.accessLevel });
+      let sql = 'SELECT * FROM admin_portal_galla_expenses';
+      const params = [];
+      const conditions = [];
+      if (scope !== 'overall') {
+        params.push(targetDate);
+        conditions.push(`entry_date = $${params.length}`);
+      }
+      if (partner) {
+        params.push(partner);
+        conditions.push(`LOWER(partner_name) = LOWER($${params.length})`);
+      }
+      if (conditions.length > 0) sql += ' WHERE ' + conditions.join(' AND ');
+      sql += ' ORDER BY entry_date DESC, id DESC';
+
+      const resDb = await pool.query(sql, params);
+      const partnersRes = await pool.query('SELECT DISTINCT partner_name FROM admin_portal_galla_expenses ORDER BY partner_name ASC');
+      return res.json({
+        expenses: resDb.rows,
+        partners: partnersRes.rows.map((r) => r.partner_name).filter(Boolean),
+        date: targetDate,
+        scope: scope || 'date',
+        userAccessLevel: req.accessLevel,
+      });
     } else {
       const store = readAdminStore();
-      const expenses = (store.galla_expenses || []).filter((e) => e.entry_date === targetDate);
-      return res.json({ expenses, date: targetDate, userAccessLevel: req.accessLevel });
+      const all = store.galla_expenses || [];
+      const expenses = all.filter((e) => {
+        const matchDate = scope === 'overall' ? true : e.entry_date === targetDate;
+        const matchPartner = partner ? (e.partner_name || '').toLowerCase() === partner.toLowerCase() : true;
+        return matchDate && matchPartner;
+      });
+      const partners = [...new Set(all.map((e) => e.partner_name).filter(Boolean))].sort();
+      return res.json({
+        expenses,
+        partners,
+        date: targetDate,
+        scope: scope || 'date',
+        userAccessLevel: req.accessLevel,
+      });
     }
   } catch (err) {
     console.error('Fetch galla expenses error:', err);
@@ -386,13 +536,17 @@ router.get('/galla', requirePagePermission('partner_kharcha', 'view'), async (re
  */
 router.post('/galla', requirePagePermission('partner_kharcha', 'edit'), async (req, res) => {
   try {
-    const { partner_name, entry_date, reason, amount } = req.body;
+    const { partner_name, entry_date, reason, amount, entry_type } = req.body;
     if (!partner_name || !amount || !reason) {
       return res.status(400).json({ error: 'Partner name, amount, and reason are required.' });
     }
 
     const tDate = entry_date || new Date().toISOString().split('T')[0];
-    const parsedAmount = Number(amount);
+    const isReturn = entry_type === 'return';
+    const parsedAmount = isReturn ? -Math.abs(Number(amount)) : Math.abs(Number(amount));
+    const syncFlow = isReturn ? 'in' : 'out';
+    const syncCategory = isReturn ? 'Partner Return' : 'Partner Draw';
+    const syncReasonPrefix = isReturn ? 'RETURN' : 'GALLA';
     const { isPostgres, pool } = getDB();
     let newExp = null;
 
@@ -404,11 +558,11 @@ router.post('/galla', requirePagePermission('partner_kharcha', 'edit'), async (r
       );
       newExp = resDb.rows[0];
 
-      // Auto-Sync to Cash Outflow on Page 1
+      // Auto-Sync to Cash Inflow/Outflow on Page 1
       await pool.query(
         `INSERT INTO admin_portal_ledger_entries (firm_code, flow_type, entry_date, category, party_name, reason, amount, created_by)
-         VALUES ('cash', 'out', $1, 'Partner Draw', $2, $3, $4, $5)`,
-        [tDate, partner_name, `[GALLA #${newExp.id}] ${reason}`, parsedAmount, req.user.email]
+         VALUES ('cash', $1, $2, $3, $4, $5, $6, $7)`,
+        [syncFlow, tDate, syncCategory, partner_name, `[${syncReasonPrefix} #${newExp.id}] ${reason}`, Math.abs(parsedAmount), req.user.email]
       );
     } else {
       const store = readAdminStore();

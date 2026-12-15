@@ -26,6 +26,11 @@ export default function MainLedgerPage() {
   const [date, setDate] = useState(() => new Date().toISOString().split('T')[0]);
   const [firms, setFirms] = useState([]);
   const [entries, setEntries] = useState([]);
+  const [previousBalance, setPreviousBalance] = useState({ date: '', total: 0, byAccount: {} });
+  const [vendorsList, setVendorsList] = useState([]);
+  const [staffList, setStaffList] = useState([]);
+  const [propertiesList, setPropertiesList] = useState([]);
+  const [partnersList, setPartnersList] = useState([]);
   const [loading, setLoading] = useState(true);
   const [eodSending, setEodSending] = useState(false);
   const [message, setMessage] = useState(null);
@@ -35,7 +40,11 @@ export default function MainLedgerPage() {
   const [modalFirm, setModalFirm] = useState('acube');
   const [modalFlow, setModalFlow] = useState('in'); // 'in' | 'out'
   const [formCategory, setFormCategory] = useState('Flipkart (f)');
+  const [formCustomSource, setFormCustomSource] = useState('');
   const [formParty, setFormParty] = useState('');
+  const [formVendorId, setFormVendorId] = useState('');
+  const [formStaffId, setFormStaffId] = useState('');
+  const [formPropertyId, setFormPropertyId] = useState('');
   const [formReason, setFormReason] = useState('');
   const [formAmount, setFormAmount] = useState('');
 
@@ -54,16 +63,33 @@ export default function MainLedgerPage() {
   const fetchLedgerData = async () => {
     try {
       setLoading(true);
-      const [firmsRes, entriesRes] = await Promise.all([
+      const [firmsRes, entriesRes, vendorsRes, payrollRes, gallaRes] = await Promise.all([
         fetch('/api/admin-portal/accounting/firms', { headers: { Authorization: `Bearer ${token}` } }),
         fetch(`/api/admin-portal/accounting/ledger-entries?date=${date}`, { headers: { Authorization: `Bearer ${token}` } }),
+        fetch('/api/admin-portal/accounting/vendors', { headers: { Authorization: `Bearer ${token}` } }),
+        fetch('/api/admin-portal/accounting/payroll-rent', { headers: { Authorization: `Bearer ${token}` } }),
+        fetch('/api/admin-portal/accounting/galla?scope=overall', { headers: { Authorization: `Bearer ${token}` } }),
       ]);
 
-      const firmsData = await firmsRes.json();
-      const entriesData = await entriesRes.json();
+      const [firmsData, entriesData, vendorsData, payrollData, gallaData] = await Promise.all([
+        firmsRes.json(),
+        entriesRes.json(),
+        vendorsRes.json().catch(() => ({})),
+        payrollRes.json().catch(() => ({})),
+        gallaRes.json().catch(() => ({})),
+      ]);
 
       if (firmsRes.ok) setFirms(firmsData.firms || []);
-      if (entriesRes.ok) setEntries(entriesData.entries || []);
+      if (entriesRes.ok) {
+        setEntries(entriesData.entries || []);
+        setPreviousBalance(entriesData.previousBalance || { date: '', total: 0, byAccount: {} });
+      }
+      if (vendorsRes.ok) setVendorsList(vendorsData.vendors || []);
+      if (payrollRes.ok) {
+        setStaffList(payrollData.staff || []);
+        setPropertiesList(payrollData.properties || []);
+      }
+      if (gallaRes.ok) setPartnersList(gallaData.partners || []);
     } catch (err) {
       console.error('Fetch ledger error:', err);
     } finally {
@@ -75,8 +101,12 @@ export default function MainLedgerPage() {
     if (!hasEdit) return;
     setModalFirm(firmCode);
     setModalFlow(flowType);
-    setFormCategory(flowType === 'in' ? 'Flipkart (f)' : 'Vendor');
+    setFormCategory(flowType === 'in' ? 'Flipkart (f)' : 'Vendor Payout');
+    setFormCustomSource('');
     setFormParty('');
+    setFormVendorId('');
+    setFormStaffId('');
+    setFormPropertyId('');
     setFormReason('');
     setFormAmount('');
     setModalOpen(true);
@@ -99,6 +129,11 @@ export default function MainLedgerPage() {
       return;
     }
 
+    const finalCategory =
+      modalFlow === 'in' && formCategory === 'Other'
+        ? formCustomSource.trim() || 'Other'
+        : formCategory;
+
     try {
       const res = await fetch('/api/admin-portal/accounting/ledger-entries', {
         method: 'POST',
@@ -110,10 +145,13 @@ export default function MainLedgerPage() {
           firm_code: modalFirm,
           flow_type: modalFlow,
           entry_date: date,
-          category: formCategory,
+          category: finalCategory,
           party_name: formParty,
           reason: formReason,
           amount: Number(formAmount),
+          vendor_id: formVendorId || undefined,
+          staff_id: formStaffId || undefined,
+          property_id: formPropertyId || undefined,
         }),
       });
 
@@ -233,7 +271,7 @@ export default function MainLedgerPage() {
   // Aggregations
   const overallIn = entries.filter((e) => e.flow_type === 'in').reduce((s, e) => s + Number(e.amount), 0);
   const overallOut = entries.filter((e) => e.flow_type === 'out').reduce((s, e) => s + Number(e.amount), 0);
-  const overallNet = overallIn - overallOut;
+  const overallNet = (previousBalance?.total || 0) + overallIn - overallOut;
 
   return (
     <div className="p-6 max-w-7xl mx-auto space-y-6">
@@ -532,6 +570,15 @@ export default function MainLedgerPage() {
 
           <div className="flex items-center gap-6">
             <div className="text-right">
+              <div className="text-[11px] text-slate-400">
+                Previous {previousBalance?.date ? `(${previousBalance.date})` : ''}
+              </div>
+              <div className="text-base font-bold font-mono text-amber-400">
+                ₹{Number(previousBalance?.total || 0).toLocaleString('en-IN')}
+              </div>
+            </div>
+
+            <div className="text-right">
               <div className="text-[11px] text-slate-400">Total Inflows</div>
               <div className="text-base font-bold font-mono text-emerald-400">
                 ₹{overallIn.toLocaleString('en-IN')}
@@ -575,18 +622,35 @@ export default function MainLedgerPage() {
 
             <form onSubmit={handleSaveEntry} className="space-y-4 mt-4">
               {modalFlow === 'in' ? (
-                <div>
-                  <label className="block text-xs font-semibold uppercase text-slate-300 mb-1">Channel / Source</label>
-                  <select
-                    value={formCategory}
-                    onChange={(e) => setFormCategory(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white focus:outline-none"
-                  >
-                    <option value="Flipkart (f)">Flipkart (f)</option>
-                    <option value="Meesho (m)">Meesho (m)</option>
-                    <option value="Amazon (A)">Amazon (A)</option>
-                    <option value="Koi Aur (Other)">Koi Aur (Others)</option>
-                  </select>
+                <div className="space-y-3">
+                  <div>
+                    <label className="block text-xs font-semibold uppercase text-slate-300 mb-1">Channel / Source</label>
+                    <select
+                      value={formCategory}
+                      onChange={(e) => setFormCategory(e.target.value)}
+                      className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white focus:outline-none"
+                    >
+                      <option value="Flipkart (f)">Flipkart (f)</option>
+                      <option value="Meesho (m)">Meesho (m)</option>
+                      <option value="Amazon (A)">Amazon (A)</option>
+                      <option value="Myntra">Myntra</option>
+                      <option value="Ajio">Ajio</option>
+                      <option value="Other">Other (Custom)</option>
+                    </select>
+                  </div>
+                  {formCategory === 'Other' && (
+                    <div>
+                      <label className="block text-xs font-semibold uppercase text-slate-300 mb-1">Custom Source Name</label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="Enter source name..."
+                        value={formCustomSource}
+                        onChange={(e) => setFormCustomSource(e.target.value)}
+                        className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white focus:outline-none"
+                      />
+                    </div>
+                  )}
                 </div>
               ) : (
                 <div className="grid grid-cols-2 gap-3">
@@ -594,25 +658,102 @@ export default function MainLedgerPage() {
                     <label className="block text-xs font-semibold uppercase text-slate-300 mb-1">Expense Category</label>
                     <select
                       value={formCategory}
-                      onChange={(e) => setFormCategory(e.target.value)}
+                      onChange={(e) => {
+                        setFormCategory(e.target.value);
+                        setFormParty('');
+                        setFormVendorId('');
+                        setFormStaffId('');
+                        setFormPropertyId('');
+                      }}
                       className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white focus:outline-none"
                     >
-                      <option value="Vendor">Vendor Payout</option>
-                      <option value="Partner Draw">Partner Withdrawal</option>
+                      <option value="Vendor Payout">Vendor Payout</option>
+                      <option value="Partner Draw">Party / Partner</option>
                       <option value="Salary">Salary</option>
                       <option value="Rent">Rent</option>
                       <option value="Operational">Operational Expense</option>
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold uppercase text-slate-300 mb-1">Party / Partner Name</label>
-                    <input
-                      type="text"
-                      placeholder="e.g. Nikhil, Ashish, Aman"
-                      value={formParty}
-                      onChange={(e) => setFormParty(e.target.value)}
-                      className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white focus:outline-none"
-                    />
+                    <label className="block text-xs font-semibold uppercase text-slate-300 mb-1">
+                      {formCategory === 'Vendor Payout'
+                        ? 'Select Vendor'
+                        : formCategory === 'Salary'
+                        ? 'Select Staff'
+                        : formCategory === 'Rent'
+                        ? 'Select Property'
+                        : formCategory === 'Partner Draw'
+                        ? 'Select Party / Partner'
+                        : 'Party / Partner Name'}
+                    </label>
+                    {formCategory === 'Vendor Payout' ? (
+                      <select
+                        value={formVendorId}
+                        onChange={(e) => {
+                          const id = e.target.value;
+                          setFormVendorId(id);
+                          const v = vendorsList.find((x) => String(x.id) === id);
+                          setFormParty(v ? v.name : '');
+                        }}
+                        className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white focus:outline-none"
+                      >
+                        <option value="">-- Choose Vendor --</option>
+                        {vendorsList.map((v) => (
+                          <option key={v.id} value={v.id}>{v.name}</option>
+                        ))}
+                      </select>
+                    ) : formCategory === 'Salary' ? (
+                      <select
+                        value={formStaffId}
+                        onChange={(e) => {
+                          const id = e.target.value;
+                          setFormStaffId(id);
+                          const s = staffList.find((x) => String(x.id) === id);
+                          setFormParty(s ? s.name : '');
+                        }}
+                        className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white focus:outline-none"
+                      >
+                        <option value="">-- Choose Staff --</option>
+                        {staffList.map((s) => (
+                          <option key={s.id} value={s.id}>{s.name}</option>
+                        ))}
+                      </select>
+                    ) : formCategory === 'Rent' ? (
+                      <select
+                        value={formPropertyId}
+                        onChange={(e) => {
+                          const id = e.target.value;
+                          setFormPropertyId(id);
+                          const p = propertiesList.find((x) => String(x.id) === id);
+                          setFormParty(p ? p.property_name : '');
+                        }}
+                        className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white focus:outline-none"
+                      >
+                        <option value="">-- Choose Property --</option>
+                        {propertiesList.map((p) => (
+                          <option key={p.id} value={p.id}>{p.property_name}</option>
+                        ))}
+                      </select>
+                    ) : formCategory === 'Partner Draw' && partnersList.length > 0 ? (
+                      <select
+                        value={formParty}
+                        onChange={(e) => setFormParty(e.target.value)}
+                        className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white focus:outline-none"
+                      >
+                        <option value="">-- Choose Partner --</option>
+                        {partnersList.map((p) => (
+                          <option key={p} value={p}>{p}</option>
+                        ))}
+                      </select>
+                    ) : (
+                      <input
+                        type="text"
+                        placeholder="e.g. Nikhil, Ashish, Aman"
+                        value={formParty}
+                        onChange={(e) => setFormParty(e.target.value)}
+                        className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white focus:outline-none"
+                      />
+                    )}
                   </div>
                 </div>
               )}
