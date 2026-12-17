@@ -157,15 +157,21 @@ router.post('/ledger-entries', requirePagePermission('main_ledger', 'edit'), asy
           );
         } else if (category === 'Salary' && staff_id) {
           await pool.query(
-            `INSERT INTO admin_portal_salary_records (staff_id, month_year, amount_paid, payment_date, payment_mode, notes, logged_by)
-             VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-            [staff_id, monthYear, parsedAmount, tDate, firm_code, syncNote, req.user.email]
+            `INSERT INTO admin_portal_salary_records (employee_id, month_year, salary_amount, advance_deduction, net_paid, payment_status, notes, logged_by)
+             VALUES ($1, $2, $3, 0, $3, 'Paid', $4, $5)`,
+            [staff_id, monthYear, parsedAmount, syncNote, req.user.email]
           );
         } else if (category === 'Rent' && property_id) {
           await pool.query(
-            `INSERT INTO admin_portal_rent_records (property_id, month_year, amount_paid, payment_date, payment_mode, notes, logged_by)
-             VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-            [property_id, monthYear, parsedAmount, tDate, firm_code, syncNote, req.user.email]
+            `INSERT INTO admin_portal_rent_records (property_id, month_year, rent_amount, electricity_charges, total_paid, payment_status, notes, logged_by)
+             VALUES ($1, $2, $3, 0, $3, 'Paid', $4, $5)`,
+            [property_id, monthYear, parsedAmount, syncNote, req.user.email]
+          );
+        } else if (category === 'Partner Draw' && party_name) {
+          await pool.query(
+            `INSERT INTO admin_portal_galla_expenses (partner_name, entry_date, reason, amount, logged_by)
+             VALUES ($1, $2, $3, $4, $5)`,
+            [party_name, tDate, syncNote, parsedAmount, req.user.email]
           );
         }
       }
@@ -210,11 +216,12 @@ router.post('/ledger-entries', requirePagePermission('main_ledger', 'edit'), asy
           const srId = store.salary_records.length > 0 ? Math.max(...store.salary_records.map((r) => r.id || 0)) + 1 : 1;
           store.salary_records.unshift({
             id: srId,
-            staff_id: Number(staff_id),
+            employee_id: Number(staff_id),
             month_year: monthYear,
-            amount_paid: parsedAmount,
-            payment_date: tDate,
-            payment_mode: firm_code,
+            salary_amount: parsedAmount,
+            advance_deduction: 0,
+            net_paid: parsedAmount,
+            payment_status: 'Paid',
             notes: syncNote,
             logged_by: req.user.email,
             created_at: new Date().toISOString(),
@@ -226,10 +233,23 @@ router.post('/ledger-entries', requirePagePermission('main_ledger', 'edit'), asy
             id: rrId,
             property_id: Number(property_id),
             month_year: monthYear,
-            amount_paid: parsedAmount,
-            payment_date: tDate,
-            payment_mode: firm_code,
+            rent_amount: parsedAmount,
+            electricity_charges: 0,
+            total_paid: parsedAmount,
+            payment_status: 'Paid',
             notes: syncNote,
+            logged_by: req.user.email,
+            created_at: new Date().toISOString(),
+          });
+        } else if (category === 'Partner Draw' && party_name) {
+          if (!store.galla_expenses) store.galla_expenses = [];
+          const geId = store.galla_expenses.length > 0 ? Math.max(...store.galla_expenses.map((r) => r.id || 0)) + 1 : 1;
+          store.galla_expenses.unshift({
+            id: geId,
+            partner_name: party_name,
+            entry_date: tDate,
+            reason: syncNote,
+            amount: parsedAmount,
             logged_by: req.user.email,
             created_at: new Date().toISOString(),
           });

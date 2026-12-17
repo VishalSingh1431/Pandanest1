@@ -348,7 +348,8 @@ export default function MainLedgerPage() {
 
           const inTotal = inEntries.reduce((s, e) => s + Number(e.amount), 0);
           const outTotal = outEntries.reduce((s, e) => s + Number(e.amount), 0);
-          const firmBalance = inTotal - outTotal;
+          const prevFirmBalance = Number(previousBalance?.byAccount?.[firm.code] || 0);
+          const firmBalance = prevFirmBalance + inTotal - outTotal;
 
           // Subtotals for f, m, A, koi aur (Handwritten Layout)
           const fTotal = getCategorySubtotal(inEntries, 'f');
