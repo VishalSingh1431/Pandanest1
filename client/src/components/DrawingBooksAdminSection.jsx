@@ -9,6 +9,7 @@ export function DrawingBooksAdminSection() {
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState('Animals');
   const [files, setFiles] = useState([]);
+  const [pdfProgress, setPdfProgress] = useState('');
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
@@ -33,6 +34,49 @@ export function DrawingBooksAdminSection() {
   useEffect(() => {
     loadData();
   }, []);
+
+  const handlePdfSelect = async (e) => {
+    const pdfFile = e.target.files?.[0];
+    if (!pdfFile) return;
+    setErr('');
+    setMsg('');
+    setPdfProgress('Loading PDF...');
+    try {
+      const pdfjsLib = await import('pdfjs-dist');
+      pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
+        'pdfjs-dist/build/pdf.worker.min.mjs',
+        import.meta.url
+      ).toString();
+
+      const arrayBuffer = await pdfFile.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+      const total = pdf.numPages;
+      const renderedFiles = [];
+
+      for (let i = 1; i <= total; i++) {
+        setPdfProgress(`Converting PDF page ${i} of ${total}...`);
+        const page = await pdf.getPage(i);
+        const viewport = page.getViewport({ scale: 1.5 });
+        const canvas = document.createElement('canvas');
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+        const ctx = canvas.getContext('2d');
+        await page.render({ canvasContext: ctx, viewport }).promise;
+
+        const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.9));
+        if (blob) {
+          renderedFiles.push(new File([blob], `page-${String(i).padStart(3, '0')}.jpg`, { type: 'image/jpeg' }));
+        }
+      }
+
+      setFiles(renderedFiles);
+      setPdfProgress('');
+      setMsg(`✓ Extracted ${renderedFiles.length} pages from PDF. Click "Save Drawing Book" to upload.`);
+    } catch (error) {
+      setPdfProgress('');
+      setErr('Failed to read PDF: ' + error.message);
+    }
+  };
 
   const handleAddBook = async (e) => {
     e.preventDefault();
@@ -173,6 +217,13 @@ export function DrawingBooksAdminSection() {
             style={{ display: 'none' }}
             onChange={(e) => setFiles(Array.from(e.target.files || []))}
           />
+          <input
+            id="drawingPdfInput"
+            type="file"
+            accept=".pdf,application/pdf"
+            style={{ display: 'none' }}
+            onChange={handlePdfSelect}
+          />
           <button
             type="button"
             onClick={() => document.getElementById('drawingPagesInput').click()}
@@ -181,7 +232,16 @@ export function DrawingBooksAdminSection() {
           >
             <Upload size={14} /> {files.length > 0 ? `${files.length} Page(s) Selected` : 'Select Coloring Pages (Multi)'}
           </button>
-          <button type="submit" disabled={saving} className="btn btn-primary btn-sm" style={{ whiteSpace: 'nowrap' }}>
+          <button
+            type="button"
+            disabled={!!pdfProgress || saving}
+            onClick={() => document.getElementById('drawingPdfInput').click()}
+            className="btn btn-secondary btn-sm"
+            style={{ whiteSpace: 'nowrap' }}
+          >
+            <Upload size={14} /> {pdfProgress || 'Upload Full PDF'}
+          </button>
+          <button type="submit" disabled={saving || !!pdfProgress} className="btn btn-primary btn-sm" style={{ whiteSpace: 'nowrap' }}>
             <Plus size={14} /> {saving ? 'Uploading...' : 'Save Drawing Book'}
           </button>
         </div>

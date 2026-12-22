@@ -193,13 +193,33 @@ export function DrawingPage({ onNavigate }) {
     loadTemplateToCanvas(pageNum);
   };
 
+  const activePagesList = activeDrawingBook?.pages?.length ? activeDrawingBook.pages : null;
+  const effectiveTotalPages = activePagesList ? activePagesList.length : TOTAL_BOOK_PAGES;
+  const currentActivePageNum = activePagesList
+    ? Math.max(1, activePagesList.indexOf(selectedPage) + 1)
+    : typeof selectedPage === 'number'
+    ? selectedPage
+    : 1;
+
   const handlePrevPage = () => {
+    if (activePagesList) {
+      const idx = activePagesList.indexOf(selectedPage);
+      const prevIdx = idx <= 0 ? activePagesList.length - 1 : idx - 1;
+      handleSelectPage(activePagesList[prevIdx]);
+      return;
+    }
     const cur = typeof selectedPage === 'number' ? selectedPage : 1;
     const next = cur <= 1 ? TOTAL_BOOK_PAGES : cur - 1;
     handleSelectPage(next);
   };
 
   const handleNextPage = () => {
+    if (activePagesList) {
+      const idx = activePagesList.indexOf(selectedPage);
+      const nextIdx = idx >= activePagesList.length - 1 ? 0 : idx + 1;
+      handleSelectPage(activePagesList[nextIdx]);
+      return;
+    }
     const cur = typeof selectedPage === 'number' ? selectedPage : 1;
     const next = cur >= TOTAL_BOOK_PAGES ? 1 : cur + 1;
     handleSelectPage(next);
@@ -447,8 +467,8 @@ export function DrawingPage({ onNavigate }) {
   };
 
   const startPageIdx = pageGroup * PAGES_PER_GROUP + 1;
-  const endPageIdx = Math.min(TOTAL_BOOK_PAGES, startPageIdx + PAGES_PER_GROUP - 1);
-  const totalGroups = Math.ceil(TOTAL_BOOK_PAGES / PAGES_PER_GROUP);
+  const endPageIdx = Math.min(effectiveTotalPages, startPageIdx + PAGES_PER_GROUP - 1);
+  const totalGroups = Math.max(1, Math.ceil(effectiveTotalPages / PAGES_PER_GROUP));
 
   return (
     <div style={{ maxWidth: '1120px', margin: '0 auto', padding: '24px 16px 80px' }}>
@@ -563,7 +583,10 @@ export function DrawingPage({ onNavigate }) {
               style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontWeight: '800' }}
             >
               <BookOpen size={16} />
-              <span>📖 Drawing Book ({selectedPage ? `Page ${selectedPage}/118` : '118 Pages'})</span>
+              <span>
+                📖 {activeDrawingBook ? activeDrawingBook.title : 'Drawing Book'} (
+                {selectedPage ? `Page ${currentActivePageNum}/${effectiveTotalPages}` : `${effectiveTotalPages} Pages`})
+              </span>
             </button>
             <button
               type="button"
@@ -588,8 +611,15 @@ export function DrawingPage({ onNavigate }) {
                 <ChevronLeft size={15} /> Prev
               </button>
               <select
-                value={selectedPage || 1}
-                onChange={(e) => handleSelectPage(Number(e.target.value))}
+                value={currentActivePageNum}
+                onChange={(e) => {
+                  const pNum = Number(e.target.value);
+                  if (activePagesList) {
+                    handleSelectPage(activePagesList[pNum - 1]);
+                  } else {
+                    handleSelectPage(pNum);
+                  }
+                }}
                 style={{
                   padding: '5px 8px',
                   borderRadius: '8px',
@@ -601,9 +631,9 @@ export function DrawingPage({ onNavigate }) {
                   cursor: 'pointer'
                 }}
               >
-                {Array.from({ length: TOTAL_BOOK_PAGES }, (_, i) => i + 1).map((p) => (
+                {Array.from({ length: effectiveTotalPages }, (_, i) => i + 1).map((p) => (
                   <option key={p} value={p}>
-                    Page {p} of {TOTAL_BOOK_PAGES}
+                    Page {p} of {effectiveTotalPages}
                   </option>
                 ))}
               </select>
@@ -626,7 +656,14 @@ export function DrawingPage({ onNavigate }) {
                   <button
                     key={cat}
                     type="button"
-                    onClick={() => setSelectedDrawingCat(cat)}
+                    onClick={() => {
+                      setSelectedDrawingCat(cat);
+                      if (cat === 'All') {
+                        setActiveDrawingBook(null);
+                        setPageGroup(0);
+                        handleSelectPage(1);
+                      }
+                    }}
                     style={{
                       padding: '4px 12px',
                       borderRadius: '9999px',
@@ -652,8 +689,9 @@ export function DrawingPage({ onNavigate }) {
                       type="button"
                       onClick={() => {
                         setActiveDrawingBook(b);
+                        setPageGroup(0);
                         if (b.pages && b.pages.length > 0) {
-                          setSelectedPage(b.pages[0]);
+                          handleSelectPage(b.pages[0]);
                         }
                       }}
                       style={{
@@ -687,7 +725,7 @@ export function DrawingPage({ onNavigate }) {
                 <ChevronLeft size={16} />
               </button>
               <span style={{ fontSize: '0.82rem', fontWeight: '700', color: '#334155' }}>
-                Pages {startPageIdx}–{endPageIdx} of {TOTAL_BOOK_PAGES}
+                Pages {startPageIdx}–{endPageIdx} of {effectiveTotalPages}
               </span>
               <button
                 type="button"
@@ -742,7 +780,38 @@ export function DrawingPage({ onNavigate }) {
               </div>
             )}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(74px, 1fr))', gap: '10px' }}>
-            {Array.from({ length: endPageIdx - startPageIdx + 1 }, (_, i) => startPageIdx + i).map((pNum) => {
+            {activePagesList
+              ? activePagesList.slice(startPageIdx - 1, endPageIdx).map((pageUrl, idx) => {
+                  const pNum = startPageIdx + idx;
+                  const isActive = selectedPage === pageUrl;
+                  return (
+                    <button
+                      key={`${pageUrl}-${pNum}`}
+                      type="button"
+                      onClick={() => handleSelectPage(pageUrl)}
+                      style={{
+                        background: '#ffffff',
+                        border: isActive ? '2.5px solid #10b981' : '1.5px solid #e2e8f0',
+                        borderRadius: '10px',
+                        padding: '4px',
+                        cursor: 'pointer',
+                        textAlign: 'center',
+                        boxShadow: isActive ? '0 4px 10px rgba(16, 185, 129, 0.25)' : 'none',
+                      }}
+                    >
+                      <img
+                        src={pageUrl}
+                        alt={`Page ${pNum}`}
+                        loading="lazy"
+                        style={{ width: '100%', height: '64px', objectFit: 'contain', borderRadius: '6px', background: '#f8fafc' }}
+                      />
+                      <div style={{ fontSize: '0.7rem', fontWeight: '800', color: isActive ? '#059669' : '#64748b', marginTop: '2px' }}>
+                        #{pNum}
+                      </div>
+                    </button>
+                  );
+                })
+              : Array.from({ length: endPageIdx - startPageIdx + 1 }, (_, i) => startPageIdx + i).map((pNum) => {
               const padded = String(pNum).padStart(3, '0');
               const isActive = selectedPage === pNum;
               return (
