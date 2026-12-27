@@ -36,7 +36,7 @@ router.get('/', (req, res) => {
 });
 
 // POST /api/drawing-books - Admin create/update drawing book with multi-image pages
-router.post('/', authenticateAdmin, upload.array('pages', 150), async (req, res) => {
+router.post('/', authenticateAdmin, upload.array('pages', 300), async (req, res) => {
   try {
     const { id, title, category, page_urls } = req.body;
     if (!title || !title.trim()) {
